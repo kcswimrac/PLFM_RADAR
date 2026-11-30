@@ -494,6 +494,10 @@ echo ""
 # ===========================================================================
 echo "--- PHASE 4: Infrastructure ---"
 
+run_test "RF switch hold (50T 10N/10E)" \
+    tb/tb_rf_switch_hold.vvp \
+    tb/tb_rf_switch_hold.v radar_system_top_50t.v "${PROD_RTL[@]}"
+
 run_test "CDC Modules (3 variants)" \
     tb/tb_cdc_reg.vvp \
     tb/tb_cdc_modules.v cdc_modules.v

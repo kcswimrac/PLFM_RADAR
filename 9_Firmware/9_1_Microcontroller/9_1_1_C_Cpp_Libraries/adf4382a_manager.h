@@ -32,8 +32,7 @@
 
 // Frequency definitions
 #define REF_FREQ_HZ      300000000ULL  // 300 MHz
-#define TX_FREQ_HZ       10500000000ULL // 10.5 GHz
-#define RX_FREQ_HZ       10380000000ULL // 10.38 GHz
+#include "lo_plan.h"             // TX_FREQ_HZ / RX_FREQ_HZ (AERIS_LO_PLAN)
 #define SYNC_CLOCK_FREQ  60000000ULL   // 60 MHz sync clock
 
 // SPI Configuration

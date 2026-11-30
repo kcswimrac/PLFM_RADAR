@@ -17,9 +17,22 @@
  *   - USB_MODE=1 selects the FT2232H interface in radar_system_top
  *   - FT2232H CLKOUT (60 MHz) connected to ft601_clk_in (shared clock port)
  *   - 15 signals on Bank 35 (VCCO=3.3V, LVCMOS33)
+ *
+ * RF_SWITCH_MODE (AERIS variant select, same main board for both):
+ *   1 = AERIS-10N (default): fpga_rf_switch (M3S_VCTRL, all 16 M3SWA2-34DR+)
+ *       held LOW.  10N has one antenna port per channel and the ADTR1107 does
+ *       T/R switching internally, so the external SPDT must not toggle; the
+ *       patch array is cabled to the port selected by VCTRL=0 (RFOUT1 per
+ *       Mini-Circuits SPDT convention -- confirm on first power-up, see
+ *       10_Build/INTERCONNECT.md section 3).
+ *   2 = AERIS-10N, held HIGH (use if bring-up shows VCTRL=1 selects RFOUT1).
+ *   0 = AERIS-10E: switch follows the chirp controller (1 = TX, 0 = listen)
+ *       to route TX through the external QPA2962 PA boards.
  */
 
-module radar_system_top_50t (
+module radar_system_top_50t #(
+    parameter RF_SWITCH_MODE = 1
+) (
     // ===== System Clocks (Bank 15: 3.3V) =====
     input wire clk_100m,
     input wire clk_120m_dac,
@@ -114,6 +127,11 @@ module radar_system_top_50t (
     wire [5:0]  dbg_range_bin_nc;
     wire [3:0]  system_status_nc;
 
+    // RF switch: core drives per-chirp TX/RX select; 10N holds it (see header)
+    wire rf_switch_core;
+    assign fpga_rf_switch = (RF_SWITCH_MODE == 0) ? rf_switch_core :
+                            (RF_SWITCH_MODE == 2) ? 1'b1 : 1'b0;
+
     (* DONT_TOUCH = "TRUE" *)
     radar_system_top #(
         .USB_MODE(1)            // FT2232H (8-bit USB 2.0) for 50T production
@@ -130,7 +148,7 @@ module radar_system_top_50t (
         .dac_sleep              (dac_sleep),
 
         // ----- RF -----
-        .fpga_rf_switch         (fpga_rf_switch),
+        .fpga_rf_switch         (rf_switch_core),
         .rx_mixer_en            (rx_mixer_en),
         .tx_mixer_en            (tx_mixer_en),
 

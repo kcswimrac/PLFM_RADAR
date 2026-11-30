@@ -66,6 +66,7 @@ extern "C" {
 #include <cmath>
 #include "DAC5578.h"
 #include "ADS7830.h"
+#include "pa_bias.h"
 #include "gps_handler.h"
 
 #include "stm32f7xx_hal.h"
@@ -193,7 +194,9 @@ uint8_t	y = 1;// y = N° of azimuths/revolution = 50 controlled by a microcontro
 uint8_t y_max = 50;// y = N° of azimuths/revolution
 uint64_t IF_freq = 120000000ULL;//120MHz
 
-#define PowerAmplifier 1
+/* 0 for AERIS-10N (no PA boards), 1 for AERIS-10E. Set via AERIS_PA_BOARDS_FITTED
+ * in pa_bias.h or -DAERIS_PA_BOARDS_FITTED=1 on the build line. */
+#define PowerAmplifier AERIS_PA_BOARDS_FITTED
 
 //Stepper Motor
 float Stepper_steps = 200.0f;//step per revolution
@@ -819,33 +822,31 @@ void attemptErrorRecovery(SystemError_t error) {
 ////////////////////////////////////////////////////////////////////////////////
 void Emergency_Stop(void) {
     DIAG_ERR("PA", ">>> EMERGENCY_STOP ACTIVATED <<<");
-    /* Immediately clear all DAC outputs to zero using hardware CLR */
-    DIAG_ERR("PA", "Clearing DAC1 outputs via CLR pin");
-    DAC5578_ActivateClearPin(&hdac1);
-    DIAG_ERR("PA", "Clearing DAC2 outputs via CLR pin");
-    DAC5578_ActivateClearPin(&hdac2);
-
-    /* [GAP-3 FIX 1] Cut RF and PA power rails — DAC CLR alone is not enough.
-     * With gate voltage cleared but VDD still energized, PAs can self-bias
-     * or oscillate.  Disable everything in fast-to-slow order:
-     *   1. TX mixers (stop RF immediately)
-     *   2. PA 5V per-element supplies
-     *   3. PA 5.5V bulk supply
-     *   4. RFPA VDD enable
-     */
+    /* F7: safe order for depletion-mode GaN (QPA2962):
+     *   1. TX mixers off (stop RF drive)
+     *   2. DAC CLR -> FULL scale = most negative Vg = pinch-off
+     *      (CLR code set to FULL at init; code 0 would be Vg = 0 V = fully ON)
+     *   3. 22 V drain (RFPA VDD) off
+     *   4. ADTR1107 PA 5 V supplies off
+     * +5V5_PA (gate-bias op-amps, -5V5 via LM2662, and +5V0_LO after the U30
+     * rework) is deliberately LEFT ON: removing gate bias while drain
+     * capacitance is still charged turns the PAs fully on. */
     DIAG_ERR("PA", "Disabling TX mixers (GPIOD pin 11 LOW)");
     HAL_GPIO_WritePin(GPIOD, GPIO_PIN_11, GPIO_PIN_RESET);
+
+    DIAG_ERR("PA", "DAC CLR -> full scale (Vg pinch-off) on DAC1/DAC2");
+    DAC5578_ActivateClearPin(&hdac1);
+    DAC5578_ActivateClearPin(&hdac2);
+
+    DIAG_ERR("PA", "Disabling RFPA VDD (EN_DIS_RFPA_VDD LOW)");
+    HAL_GPIO_WritePin(EN_DIS_RFPA_VDD_GPIO_Port, EN_DIS_RFPA_VDD_Pin, GPIO_PIN_RESET);
 
     DIAG_ERR("PA", "Cutting PA 5V supplies (PA1/PA2/PA3 LOW)");
     HAL_GPIO_WritePin(EN_P_5V0_PA1_GPIO_Port, EN_P_5V0_PA1_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(EN_P_5V0_PA2_GPIO_Port, EN_P_5V0_PA2_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(EN_P_5V0_PA3_GPIO_Port, EN_P_5V0_PA3_Pin, GPIO_PIN_RESET);
 
-    DIAG_ERR("PA", "Cutting PA 5.5V supply (EN_P_5V5_PA LOW)");
-    HAL_GPIO_WritePin(EN_P_5V5_PA_GPIO_Port, EN_P_5V5_PA_Pin, GPIO_PIN_RESET);
-
-    DIAG_ERR("PA", "Disabling RFPA VDD (EN_DIS_RFPA_VDD LOW)");
-    HAL_GPIO_WritePin(EN_DIS_RFPA_VDD_GPIO_Port, EN_DIS_RFPA_VDD_Pin, GPIO_PIN_RESET);
+    DIAG_ERR("PA", "+5V5_PA gate-bias rail kept ON (pinch-off held)");
 
     DIAG_ERR("PA", "All PA rails cut -- entering infinite hold loop (manual reset required)");
     /* Keep outputs cleared until reset.
@@ -997,15 +998,16 @@ void getSystemStatusForGUI(char* status_buffer, size_t buffer_size) {
                  rx_locked ? "LOCKED" : "UNLOCKED");
     if (w > 0 && (size_t)w < rem) { off += (size_t)w; rem -= (size_t)w; }
 
-    // Temperature readings (8 variables)
-    Temperature_1 = ADS7830_Measure_SingleEnded(&hadc3, 0);
-    Temperature_2 = ADS7830_Measure_SingleEnded(&hadc3, 1);
-    Temperature_3 = ADS7830_Measure_SingleEnded(&hadc3, 2);
-    Temperature_4 = ADS7830_Measure_SingleEnded(&hadc3, 3);
-    Temperature_5 = ADS7830_Measure_SingleEnded(&hadc3, 4);
-    Temperature_6 = ADS7830_Measure_SingleEnded(&hadc3, 5);
-    Temperature_7 = ADS7830_Measure_SingleEnded(&hadc3, 6);
-    Temperature_8 = ADS7830_Measure_SingleEnded(&hadc3, 7);
+    // Temperature readings (8 variables). F1b fix: previously stored RAW ADC codes
+    // into Temperature_n, so the GUI status showed codes (0-255), not degC.
+    Temperature_1 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 0));
+    Temperature_2 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 1));
+    Temperature_3 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 2));
+    Temperature_4 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 3));
+    Temperature_5 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 4));
+    Temperature_6 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 5));
+    Temperature_7 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 6));
+    Temperature_8 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 7));
 
     // Format all 8 temperature variables
     w = snprintf(status_buffer + off, rem,
@@ -1623,6 +1625,16 @@ int main(void)
     ///////////////////////////////////////////////////////////////////////////////////
     ///////////////////////////////////////ADF4382/////////////////////////////////////
     ///////////////////////////////////////////////////////////////////////////////////
+    /* F6: EN_P_5V5_PA was never driven high.  +5V5_PA powers the PA gate-bias
+     * op-amps (and their -5V5 rail via LM2662) and, after the 12 V-input U30
+     * rework (10_Build/REWORK_U30_LO_LDO.md), the U30 LDO that makes +5V0_LO
+     * for both ADF4382A.  Enable it before LO init and before any PA drain
+     * supply.  DAC5578 powers up at code 0 (Vg = 0 V), but the 22 V drain stays
+     * off until the DACs are written to pinch-off in the PA block. */
+    DIAG("PWR", "Enabling +5V5_PA (gate-bias rail; +5V0_LO feed after U30 rework)");
+    HAL_GPIO_WritePin(EN_P_5V5_PA_GPIO_Port, EN_P_5V5_PA_Pin, GPIO_PIN_SET);
+    HAL_Delay(20);
+
     DIAG_SECTION("ADF4382A LO INIT");
     printf("Starting ADF4382A Radar LO System...\n");
     printf("Using SPI4 with TIMED SYNCHRONIZATION (60 MHz clocks)\n");
@@ -1862,8 +1874,10 @@ int main(void)
 
 	  /* Configure clear code behavior */
 	  DIAG("PA", "Setting clear code to ZERO on both DACs");
-	  DAC5578_SetClearCode(&hdac1, DAC5578_CLR_CODE_ZERO); // Clear to 0V on CLR pulse
-	  DAC5578_SetClearCode(&hdac2, DAC5578_CLR_CODE_ZERO); // Clear to 0V on CLR pulse
+	  /* F7: Vg = -2.443 x Vdac (inverting OPA4703 stage). Code 0 = Vg 0 V = GaN fully ON.
+   * CLR must go to FULL scale = most negative Vg = pinch-off. */
+  DAC5578_SetClearCode(&hdac1, DAC5578_CLR_CODE_FULL); // CLR -> pinch-off
+	  DAC5578_SetClearCode(&hdac2, DAC5578_CLR_CODE_FULL); // CLR -> pinch-off
 
 	  /* Configure LDAC so all channels update simultaneously on hardware LDAC */
 	  DIAG("PA", "Setting LDAC mask=0xFF on both DACs (all channels respond)");
@@ -1917,7 +1931,7 @@ int main(void)
 	  DIAG("PA", "Reading initial Idq from ADC1 channels 0-7");
 	  for (uint8_t channel = 0; channel < 8; channel++) {
 		  adc1_readings[channel] = ADS7830_Measure_SingleEnded(&hadc1, channel);
-		  Idq_reading[channel]= (3.3/255)*adc1_readings[channel]/(50*0.005);//Idq=Vadc/(GxRshunt)//G_INA241A3=50;Rshunt=5mOhms
+		  Idq_reading[channel] = pa_idq_from_code(adc1_readings[channel]); // Vadc/(G*Rshunt), 2.5 V internal ref
 		  DIAG("PA", "  ADC1 ch%d: raw=%d Idq=%.3fA", channel, adc1_readings[channel], Idq_reading[channel]);
 	  }
 
@@ -1925,48 +1939,49 @@ int main(void)
 	  DIAG("PA", "Reading initial Idq from ADC2 channels 0-7");
 	  for (uint8_t channel = 0; channel < 8; channel++) {
 		  adc2_readings[channel] = ADS7830_Measure_SingleEnded(&hadc2, channel);
-		  Idq_reading[channel+8]= (3.3/255)*adc2_readings[channel]/(50*0.005);//Idq=Vadc/(GxRshunt)//G_INA241A3=50;Rshunt=5mOhms
+		  Idq_reading[channel+8] = pa_idq_from_code(adc2_readings[channel]); // Vadc/(G*Rshunt), 2.5 V internal ref
 		  DIAG("PA", "  ADC2 ch%d: raw=%d Idq=%.3fA", channel, adc2_readings[channel], Idq_reading[channel+8]);
 	  }
 
-	  DIAG("PA", "Starting Idq calibration loop for DAC1 channels 0-7 (target=1.680A)");
-	  for (uint8_t channel = 0; channel < 8; channel++){
-	      uint8_t safety_counter = 0;
-	      DAC_val = 126; // Reset for each channel
+	  /* Idq calibration (F2 fix): monotonic approach from pinch-off, coarse/fine
+	   * steps, back-off on overshoot, hard abort at PA_IDQ_ABORT_A.  Any channel
+	   * that does not converge is returned to pinch-off.  Logic: pa_bias.h. */
+	  DIAG("PA", "Starting Idq calibration, 16 channels (target=%.3fA +/-%.3fA, abort=%.2fA)",
+	       (double)PA_IDQ_TARGET_A, (double)PA_IDQ_TOL_A, (double)PA_IDQ_ABORT_A);
+	  for (uint8_t ch = 0; ch < 16; ch++) {
+	      DAC5578_HandleTypeDef *dac = (ch < 8) ? &hdac1 : &hdac2;
+	      ADS7830_HandleTypeDef *adc = (ch < 8) ? &hadc1 : &hadc2;
+	      uint8_t *raw_buf           = (ch < 8) ? adc1_readings : adc2_readings;
+	      uint8_t sub                = ch & 0x07;
+	      uint8_t dac_code           = PA_DAC_PINCHOFF;
+	      pa_cal_status_t st         = PA_CAL_CONTINUE;
+	      uint16_t iters             = 0;
 
-	      do {
-	          if (safety_counter++ > 50) { // Prevent infinite loop
-	              DIAG_WARN("PA", "  DAC1 ch%d: safety limit reached (50 iterations), DAC_val=%d Idq=%.3fA",
-	                        channel, DAC_val, Idq_reading[channel]);
-	              break;
-	          }
-	          DAC_val = DAC_val - 4;
-	          DAC5578_WriteAndUpdateChannelValue(&hdac1, channel, DAC_val);
-	          adc1_readings[channel] = ADS7830_Measure_SingleEnded(&hadc1, channel);
-	          Idq_reading[channel] = (3.3/255) * adc1_readings[channel] / (50 * 0.005);
-	      } while (DAC_val > 38 && abs(Idq_reading[channel] - 1.680) > 0.2); // B12 fix: loop while FAR from target
-	      DIAG("PA", "  DAC1 ch%d calibrated: DAC_val=%d Idq=%.3fA iters=%d",
-	           channel, DAC_val, Idq_reading[channel], safety_counter);
-	  }
+	      DAC5578_WriteAndUpdateChannelValue(dac, sub, dac_code);
+	      HAL_Delay(1);
+	      raw_buf[sub]    = ADS7830_Measure_SingleEnded(adc, sub);
+	      Idq_reading[ch] = pa_idq_from_code(raw_buf[sub]);
 
-	  DIAG("PA", "Starting Idq calibration loop for DAC2 channels 0-7 (target=1.680A)");
-	  for (uint8_t channel = 0; channel < 8; channel++){
-	      uint8_t safety_counter = 0;
-	      DAC_val = 126; // Reset for each channel
+	      while (iters++ < PA_CAL_MAX_ITERS) {
+	          st = pa_cal_step(&dac_code, Idq_reading[ch]);
+	          if (st != PA_CAL_CONTINUE) break;
+	          DAC5578_WriteAndUpdateChannelValue(dac, sub, dac_code);
+	          HAL_Delay(1);
+	          raw_buf[sub]    = ADS7830_Measure_SingleEnded(adc, sub);
+	          Idq_reading[ch] = pa_idq_from_code(raw_buf[sub]);
+	      }
 
-	      do {
-	          if (safety_counter++ > 50) { // Prevent infinite loop
-	              DIAG_WARN("PA", "  DAC2 ch%d: safety limit reached (50 iterations), DAC_val=%d Idq=%.3fA",
-	                        channel, DAC_val, Idq_reading[channel+8]);
-	              break;
-	          }
-	          DAC_val = DAC_val - 4;
-	          DAC5578_WriteAndUpdateChannelValue(&hdac2, channel, DAC_val);
-	          adc2_readings[channel] = ADS7830_Measure_SingleEnded(&hadc2, channel); // B13 fix: was adc1_readings
-	          Idq_reading[channel+8] = (3.3/255) * adc2_readings[channel] / (50 * 0.005);
-	      } while (DAC_val > 38 && abs(Idq_reading[channel+8] - 1.680) > 0.2); // B12 fix: loop while FAR from target
-	      DIAG("PA", "  DAC2 ch%d calibrated: DAC_val=%d Idq=%.3fA iters=%d",
-	           channel, DAC_val, Idq_reading[channel+8], safety_counter);
+	      if (st == PA_CAL_CONVERGED) {
+	          DIAG("PA", "  PA ch%d calibrated: DAC=%d Idq=%.3fA iters=%d",
+	               ch, dac_code, (double)Idq_reading[ch], iters);
+	      } else {
+	          DAC5578_WriteAndUpdateChannelValue(dac, sub, PA_DAC_PINCHOFF);
+	          DIAG_ERR("PA", "  PA ch%d NOT calibrated (%s), last DAC=%d Idq=%.3fA -> pinched off",
+	                   ch,
+	                   st == PA_CAL_OVERCURRENT ? "OVERCURRENT" :
+	                   st == PA_CAL_DAC_LIMIT   ? "DAC_LIMIT"   : "ITER_LIMIT",
+	                   dac_code, (double)Idq_reading[ch]);
+	      }
 	  }
 	  DIAG("PA", "PA IDQ calibration sequence COMPLETE");
   }
@@ -2100,15 +2115,15 @@ int main(void)
       // Monitor T°C periodically
       static uint32_t last_check1 = 0;
 		  if (HAL_GetTick() - last_check1 > 5000) {
-		  //TMP37 3.3V-->165°C & ADS7830 3.3V-->255 => Temperature_n °C = ADC_val_n * 165/255
-		  Temperature_1 = ADS7830_Measure_SingleEnded(&hadc3, 0)*0.64705f;
-		  Temperature_2 = ADS7830_Measure_SingleEnded(&hadc3, 1)*0.64705f;
-		  Temperature_3 = ADS7830_Measure_SingleEnded(&hadc3, 2)*0.64705f;
-		  Temperature_4 = ADS7830_Measure_SingleEnded(&hadc3, 3)*0.64705f;
-		  Temperature_5 = ADS7830_Measure_SingleEnded(&hadc3, 4)*0.64705f;
-		  Temperature_6 = ADS7830_Measure_SingleEnded(&hadc3, 5)*0.64705f;
-		  Temperature_7 = ADS7830_Measure_SingleEnded(&hadc3, 6)*0.64705f;
-		  Temperature_8 = ADS7830_Measure_SingleEnded(&hadc3, 7)*0.64705f;
+		  //TMP37 20 mV/degC, ADS7830 internal 2.5 V ref (F1 fix) -> tmp37_degc_from_code(), pa_bias.h
+		  Temperature_1 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 0));
+		  Temperature_2 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 1));
+		  Temperature_3 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 2));
+		  Temperature_4 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 3));
+		  Temperature_5 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 4));
+		  Temperature_6 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 5));
+		  Temperature_7 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 6));
+		  Temperature_8 = tmp37_degc_from_code(ADS7830_Measure_SingleEnded(&hadc3, 7));
 
 		  DIAG("PA", "Temps: T1=%.1f T2=%.1f T3=%.1f T4=%.1f T5=%.1f T6=%.1f T7=%.1f T8=%.1f",
 		       (double)Temperature_1, (double)Temperature_2, (double)Temperature_3, (double)Temperature_4,
@@ -2147,11 +2162,11 @@ int main(void)
 		      DIAG("PA", "Periodic IDQ re-read (ADC1 + ADC2, 16 channels)");
 		      for (uint8_t ch = 0; ch < 8; ch++) {
 		          adc1_readings[ch] = ADS7830_Measure_SingleEnded(&hadc1, ch);
-		          Idq_reading[ch] = (3.3f/255.0f) * adc1_readings[ch] / (50.0f * 0.005f);
+		          Idq_reading[ch] = pa_idq_from_code(adc1_readings[ch]);
 		      }
 		      for (uint8_t ch = 0; ch < 8; ch++) {
 		          adc2_readings[ch] = ADS7830_Measure_SingleEnded(&hadc2, ch);
-		          Idq_reading[ch + 8] = (3.3f/255.0f) * adc2_readings[ch] / (50.0f * 0.005f);
+		          Idq_reading[ch + 8] = pa_idq_from_code(adc2_readings[ch]);
 		      }
 		      DIAG("PA", "IDQ[0..3]=%.3f %.3f %.3f %.3f  [4..7]=%.3f %.3f %.3f %.3f",
 		           (double)Idq_reading[0], (double)Idq_reading[1],

@@ -67,13 +67,14 @@ Assembly:
 PCB (advanced/Rogers/custom path; same handling as item 2):
 - Size 261.5 × 300.4 mm, **10 layers**, hybrid (Stack_Hybrid.png, "MAIN BOARD" column): RO4350B 0.11 / RO4450F 0.2 / FR-4 0.2 / High-Tg FR-4 0.2 / FR-4 0.2 / High-Tg FR-4 0.15 / FR-4 0.2 / RO4450F 0.2 / RO4350B 0.11, 1 oz all layers, about 1.9 mm finished
 - **Impedance control: yes**, same targets, attach the PDF. Coupons plus report.
-- Min hole **0.15 mm** through-hole (1,604 holes). **If PCBWay says this aspect ratio isn't possible or proposes larger holes, record their exact wording and do not accept.** This is an engineering decision.
+- Min hole **0.15 mm** through-hole (1,604 holes), about 1.92 mm finished, so about 12.8:1 aspect ratio. **If PCBWay says this isn't possible or proposes larger holes, record their exact wording and do not accept.** This is an engineering decision.
+- **Request a second, alternate quote** for the same board with **thinner inner FR-4**: keep both outer RO4350B 0.11 mm and both RO4450F 0.2 mm layers exactly as specified. Reduce only the five inner FR-4/High-Tg FR-4 layers so the finished thickness is **1.55 mm ±10%** (0.15 mm holes then about 10.3:1). Inner layers carry only planes and slow control signals, so there's no impedance requirement on them. Record both prices and lead times. Put only the original in the cart, and list the alternate in the report.
 - BGA present (XC7A50T, 1.0 mm pitch). Request via-in-pad handling only if PCBWay asks, and record it.
 - Maskless RF areas per Gerber mask layers. Surface finish ENIG. Quantity **5**.
 
 Assembly:
 - Quantity **1**, turnkey with **consigned parts**: ADTR1107ACCZ ×16, ADAR1000ACCZN ×4, AD9484BCPZ-500, AD9708AR, XC7A50T-2FTG256I, LTC5552 ×2, AD8352 ×2, M3SWA2-34DR+ ×17, EP4RKU+, 142-0731-211 ×37, CJT-T-P-HH-ST-TH1 ×2, AT93C46A.
-- **USB connectors X2, X53:** the BOM line says HOLD. Add in remarks: "X2/X53: footprint is mini-USB-B (Cypress 32005-201 land pattern). Please propose an available mini-USB-B part matching this footprint with drawing; do not use 10118192-0002LF (micro-USB)." Don't pick a part yourself.
+- **USB connectors X2, X53:** add in remarks: "X2/X53: footprint is mini-USB-B, Cypress 32005-201 land pattern (5 pads 0.8 mm pitch, 4 shell tabs, 2 x 0.9 mm NPTH posts at 4.4 mm). BOM candidate is Hirose UX60SC-MB-5ST. Please confirm it fits this land pattern against its drawing, or propose an equivalent with drawing. Do NOT use 10118192-0002LF (micro-USB)." Don't approve a substitute yourself. Record PCBWay's answer for the operator.
 - Remarks also: "Bake consigned parts per MSL. X-ray BGA U42 and all ADTR1107/ADAR1000 LGA joints. Do not substitute any part without written approval."
 - Request DNP handling as in the BOM (lines marked DNP are not placed).
 

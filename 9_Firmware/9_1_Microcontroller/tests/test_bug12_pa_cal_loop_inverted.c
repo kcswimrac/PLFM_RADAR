@@ -1,88 +1,92 @@
 /*******************************************************************************
  * test_bug12_pa_cal_loop_inverted.c
  *
- * Bug #12 (FIXED): PA IDQ calibration loop condition was inverted.
- *   Old: while (DAC_val > 38 && abs(Idq - 1.680) < 0.2)
- *        → loop continued ONLY when CLOSE to target, exited when far away
- *   New: while (DAC_val > 38 && abs(Idq - 1.680) > 0.2)
- *        → loop continues while FAR from target, exits when converged
+ * Bug #12 (FIXED earlier): loop condition was inverted.
+ * F2 (this revision): the post-#12 loop only ever lowered the DAC (more
+ *   current) and kept going while |Idq - 1.68| > 0.2, so one coarse step past
+ *   1.88 A drove the PA to the DAC limit (full current, no RF).
  *
- * Test strategy:
- *   Simulate the loop logic with known Idq values and verify:
- *   1. Loop continues when Idq is far from 1.680A (e.g., 0.5A)
- *   2. Loop exits when Idq is within 0.2A of target (e.g., 1.60A)
- *   3. Loop exits when DAC_val reaches lower bound (38)
+ * This test exercises the REAL decision function pa_cal_step() from
+ * 9_1_1_C_Cpp_Libraries/pa_bias.h against simulated PA transfer curves.
  ******************************************************************************/
 #include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <math.h>
+#include <stdio.h>
+#include "pa_bias.h"
 
-/* Extracted calibration loop condition (post-fix) */
-static int should_continue_loop(int DAC_val, double Idq_reading)
+/* Run the same loop structure main.cpp uses; return final status. */
+static pa_cal_status_t run_cal(float (*pa)(uint8_t), uint8_t *dac_out, float *idq_out,
+                               float *peak_idq)
 {
-    /* This matches the FIXED condition in main.cpp lines 1854/1874 */
-    return (DAC_val > 38 && fabs(Idq_reading - 1.680) > 0.2);
+    uint8_t dac = PA_DAC_PINCHOFF;
+    float idq = pa(dac);
+    pa_cal_status_t st = PA_CAL_CONTINUE;
+    unsigned iters = 0;
+    *peak_idq = idq;
+    while (iters++ < PA_CAL_MAX_ITERS) {
+        uint8_t before = dac;
+        st = pa_cal_step(&dac, idq);
+        if (st != PA_CAL_CONTINUE) break;
+        assert(dac >= PA_DAC_MIN && dac <= PA_DAC_PINCHOFF);
+        /* never push MORE current while at/above the window floor */
+        if (idq >= PA_IDQ_TARGET_A - PA_IDQ_TOL_A) assert(dac >= before);
+        idq = pa(dac);
+        if (idq > *peak_idq) *peak_idq = idq;
+    }
+    if (iters > PA_CAL_MAX_ITERS) st = PA_CAL_CONTINUE; /* iteration limit */
+    *dac_out = dac;
+    *idq_out = idq;
+    return st;
 }
+
+/* Gentle PA: 0.03 A per DAC count below threshold code 110. */
+static float pa_gentle(uint8_t d) { return d >= 110 ? 0.0f : 0.03f * (110 - d); }
+/* Steep PA: 0.35 A per count below 75 (old 4-count step jumped 1.4 A). */
+static float pa_steep(uint8_t d)  { return d >= 75 ? 0.0f : 0.35f * (75 - d); }
+/* Weak/faulty PA: never reaches target. */
+static float pa_weak(uint8_t d)   { return d >= 100 ? 0.0f : 0.01f * (100 - d); }
+/* Shorted PA: overcurrent as soon as gate opens. */
+static float pa_short(uint8_t d)  { return d >= 120 ? 0.0f : 3.0f; }
 
 int main(void)
 {
-    printf("=== Bug #12 (FIXED): PA calibration loop condition ===\n");
+    uint8_t dac; float idq, peak;
+    printf("=== F2: PA Idq calibration (pa_bias.h) ===\n");
 
-    /* Test 1: Idq far from target → loop should CONTINUE */
-    printf("  Test 1: Idq=0.500A (far from 1.680A), DAC=100 → ");
-    assert(should_continue_loop(100, 0.500) == 1);
-    printf("CONTINUE (correct)\n");
+    printf("  Gentle PA converges inside window... ");
+    assert(run_cal(pa_gentle, &dac, &idq, &peak) == PA_CAL_CONVERGED);
+    assert(fabsf(idq - PA_IDQ_TARGET_A) <= PA_IDQ_TOL_A);
+    printf("DAC=%u Idq=%.3f PASS\n", dac, idq);
 
-    /* Test 2: Idq within tolerance → loop should EXIT */
-    printf("  Test 2: Idq=1.600A (within 0.2A of 1.680A), DAC=80 → ");
-    assert(should_continue_loop(80, 1.600) == 0);
-    printf("EXIT (correct)\n");
+    printf("  Steep PA never runs away past abort... ");
+    pa_cal_status_t st = run_cal(pa_steep, &dac, &idq, &peak);
+    assert(peak < PA_IDQ_ABORT_A + 0.36f);        /* at most one fine step past */
+    assert(st == PA_CAL_CONVERGED || st == PA_CAL_CONTINUE || st == PA_CAL_OVERCURRENT);
+    assert(dac > PA_DAC_MIN);                      /* old code ended at 38 */
+    printf("status=%d DAC=%u Idq=%.3f peak=%.3f PASS\n", st, dac, idq, peak);
 
-    /* Test 3: Idq exactly at target → loop should EXIT */
-    printf("  Test 3: Idq=1.680A (exactly at target), DAC=60 → ");
-    assert(should_continue_loop(60, 1.680) == 0);
-    printf("EXIT (correct)\n");
+    printf("  Weak PA stops at DAC limit (caller pinches off)... ");
+    assert(run_cal(pa_weak, &dac, &idq, &peak) == PA_CAL_DAC_LIMIT);
+    assert(dac == PA_DAC_MIN);
+    printf("PASS\n");
 
-    /* Test 4: DAC at lower bound → loop should EXIT regardless of Idq */
-    printf("  Test 4: Idq=0.200A (far), DAC=38 → ");
-    assert(should_continue_loop(38, 0.200) == 0);
-    printf("EXIT (DAC limit, correct)\n");
+    printf("  Shorted PA aborts on overcurrent... ");
+    assert(run_cal(pa_short, &dac, &idq, &peak) == PA_CAL_OVERCURRENT);
+    printf("PASS\n");
 
-    /* Test 5: Idq just outside tolerance (0.201 from target) → CONTINUE */
-    printf("  Test 5: Idq=1.479A (|diff|=0.201), DAC=50 → ");
-    assert(should_continue_loop(50, 1.479) == 1);
-    printf("CONTINUE (correct)\n");
+    printf("  Overshoot backs off (raises DAC)... ");
+    dac = 60;
+    assert(pa_cal_step(&dac, 2.0f) == PA_CAL_CONTINUE && dac == 61);
+    printf("PASS\n");
 
-    /* Test 6: Idq just inside tolerance (0.199 from target) → EXIT */
-    printf("  Test 6: Idq=1.481A (|diff|=0.199), DAC=50 → ");
-    assert(should_continue_loop(50, 1.481) == 0);
-    printf("EXIT (correct)\n");
+    printf("  Window edges... ");
+    dac = 80; assert(pa_cal_step(&dac, 1.480f) == PA_CAL_CONVERGED && dac == 80);
+    dac = 80; assert(pa_cal_step(&dac, 1.880f) == PA_CAL_CONVERGED && dac == 80);
+    dac = 80; assert(pa_cal_step(&dac, 1.479f) == PA_CAL_CONTINUE && dac == 79); /* fine */
+    dac = 80; assert(pa_cal_step(&dac, 0.500f) == PA_CAL_CONTINUE && dac == 76); /* coarse */
+    dac = 40; assert(pa_cal_step(&dac, 0.500f) == PA_CAL_CONTINUE && dac == PA_DAC_MIN);
+    printf("PASS\n");
 
-    /* Test 7: Simulate full loop convergence */
-    printf("  Test 7: Full loop simulation... ");
-    {
-        int DAC_val = 126;
-        int iterations = 0;
-        /* Simulate decreasing DAC → increasing Idq */
-        while (1) {
-            DAC_val -= 4;
-            iterations++;
-            /* Simulate: Idq = 1.680 - (DAC_val - 50) * 0.02 */
-            double Idq = 1.680 - (DAC_val - 50) * 0.02;
-            if (!should_continue_loop(DAC_val, Idq)) {
-                printf("converged at DAC=%d Idq=%.3fA after %d iterations",
-                       DAC_val, Idq, iterations);
-                /* Should converge somewhere around DAC=50-60 */
-                assert(iterations < 50);  /* safety counter limit */
-                assert(fabs(Idq - 1.680) <= 0.2);  /* should be in tolerance */
-                break;
-            }
-            assert(iterations < 100);  /* prevent infinite loop in test */
-        }
-        printf(" → PASS\n");
-    }
-
-    printf("\n=== Bug #12: ALL TESTS PASSED (post-fix) ===\n\n");
+    printf("\n=== F2: ALL TESTS PASSED ===\n\n");
     return 0;
 }

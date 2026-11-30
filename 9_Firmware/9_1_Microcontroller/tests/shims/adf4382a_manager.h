@@ -44,8 +44,7 @@
 
 /* Frequency definitions */
 #define REF_FREQ_HZ      300000000ULL
-#define TX_FREQ_HZ       10500000000ULL
-#define RX_FREQ_HZ       10380000000ULL
+#include "lo_plan.h"   /* TX_FREQ_HZ / RX_FREQ_HZ, same as firmware */
 #define SYNC_CLOCK_FREQ  60000000ULL
 
 /* SPI Configuration */

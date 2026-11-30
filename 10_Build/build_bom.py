@@ -69,24 +69,37 @@ def apply_errata(board, row):
     if len(refs) != n:
         notes.append("Duplicate refdes in upstream line (" + ",".join(sorted({r for r in refs if refs.count(r) > 1})) + ")")
     if board == "main" and mpn == "10118192-0002LF":
-        fixed = "HOLD: Mini-USB-B matching 32005-201 land pattern"
-        notes.append("BLOCKER: 10118192-0002LF is a MICRO-USB part; footprint is MINI-USB 32005-201. "
-                     "Ask PCBWay to propose a mini-USB-B that fits the 32005-201 pads; approve only after footprint check")
+        fixed = "UX60SC-MB-5ST (Hirose) or PCBWay-proposed equivalent; must fit 32005-201 land pattern"
+        notes.append("E1: upstream 10118192-0002LF is MICRO-USB; footprint is MINI-USB-B 32005-201 "
+                     "(5 pads 0.8 mm pitch, 4 SMD shell tabs at y=+/-4.45 mm, 2 NPTH posts 0.9 mm at 4.4 mm spacing). "
+                     "Candidate not yet checked against its drawing: PCBWay DFA or operator must confirm fit before placement")
     if board == "pa" and mpn == "WSL2816R1000FEH":
-        fixed = "WSL2816R0050FEA (verify)"
-        notes.append("BLOCKER: upstream MPN is 100 mOhm, schematic value and firmware (main.cpp Idq calc) assume 5 mOhm. "
-                     "20x error in Idq reading. Decide 5 mOhm (firmware as-is) vs keep 100 mOhm (better ADC resolution, change firmware)")
+        fixed = "WSL2816R0050FEA (5 mOhm; confirm PN at distributor)"
+        notes.append("E2 RESOLVED: use 5 mOhm. Upstream MPN is 100 mOhm; at the 1.68 A Idq target that is "
+                     "8.4 V at the INA241A3 (G=50) output, i.e. saturated. 5 mOhm gives 0.42 V at target, 0.71 V at 2.85 A max")
     if board == "pa" and mpn == "5113":
         fixed = "RC0402JR-070RL"
         notes.append("Upstream MPN 5113 is a Keystone test point, not a 0402 0R resistor")
     if board == "power" and mpn == "RK73H2ATTD2372F":
-        notes.append("Value says 23.4k, MPN is 23.7k. <1.3% Vout shift on TPS562208; accept MPN")
+        notes.append("E6: value 23.4k, MPN 23.7k. R49 sets U30 ADM7151 (+5V0_LO, ADF4382 V5): 5.01 V -> 5.06 V, "
+                     "inside 4.75-5.25 V. Accept MPN")
     if board == "power" and mpn == "CRCW080532K4FKEAHP":
-        notes.append("Value says 32.2k, MPN is 32.4k (3.26 V vs 3.24 V rail); accept MPN")
+        notes.append("E6: value 32.2k, MPN 32.4k. Six TPS562208 3.3 V rails: 3.241 V -> 3.256 V. Accept MPN")
+    if board == "main" and "C352" in refs and refs.count("C352") > 1:
+        refs[:] = [r for r in dict.fromkeys(refs)] + ["C353"]
+        notes.append("E5: duplicate C352 replaced by C353 (0.1 uF, +5V0_0 AD8352 decoupling; on the .brd, missing from upstream BOM)")
+    if board == "main" and mpn == "CM03X5R475M06AH055":
+        notes.append("E9: .brd value says 47 uF on 0201 pads (C17/C55/C176 +3V3_FPGA, C285 +1V8_FPGA). 47 uF does not exist in 0201; "
+                     "4.7 uF is correct. Note X5R 6.3 V 0201 retains roughly 1-2 uF at 3.3 V bias")
+    if board == "main" and mpn in ("MLASU063SCG101JFNA01", "GRM0335C1H111GA01D", "MLG0603PR11JTD25",
+                                   "GJM0335C1E330JB01D", "LQP03TNR16H02D", "CE0603M-51NH", "RC0201FR-075R1L"):
+        notes.append("E10: nearest-standard value for a simulated filter/termination value; checked by simulation, "
+                     "DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept")
     if board == "antenna" and mpn == "142-0731-211":
         notes.append("Upstream qty 11 but 16 feed connectors (J1-J17); order 16")
     if board == "synth" and mpn == "ECOC-2522-100.000-3HC":
-        notes.append("Power Mgmt V6.xlsx lists -3FC variant; confirm intended stability grade before ordering")
+        notes.append("E7 RESOLVED: keep -3HC (+/-30 ppb, -40..+75 C). Power sheet's -3FC is +/-5 ppb but only 0..+50 C; "
+                     "reference error is common to both LOs, ADC and DAC, so wide temperature range matters more")
     return fixed, notes
 
 def read_bom(board):
@@ -130,7 +143,7 @@ def main():
         item = 0
         for b in bom:
             fixed, notes = apply_errata(board, b)
-            qty = len(set(b["refdes_list"]))
+            qty = len(dict.fromkeys(b["refdes_list"]))
             base = fixed.split(" ")[0]
             supply = "DNP" if b["dnp"] else classify(b["mpn_upstream"])
             if base in PRICE:

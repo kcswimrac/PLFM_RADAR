@@ -15,6 +15,8 @@
 #include <assert.h>
 #include <stdio.h>
 #include <math.h>
+#include <stdint.h>
+#include "pa_bias.h"
 
 /* Extracted max-temperature logic (post-fix) */
 static float compute_max_temperature(float temps[8])
@@ -85,14 +87,15 @@ int main(void)
     }
 
     /* Test 7: ADC scaling verification */
-    printf("  Test 7: ADC scaling: raw=116 → 75.1°C... ");
+    printf("  Test 7: ADC scaling: raw=154 → 75.2°C... ");
     {
-        /* TMP37: 3.3V→165°C, ADS7830: 3.3V→255
-         * temp = raw * 165/255 = raw * 0.64705 */
-        float raw = 116.0f;
-        float temp = raw * 0.64705f;
+        /* F1 fix: TMP37 20 mV/degC, ADS7830 internal 2.5 V ref
+         * temp = raw * 2.5/256 / 0.020 = raw * 0.48828 (pa_bias.h) */
+        uint8_t raw = 154;
+        float temp = tmp37_degc_from_code(raw);
         printf("(%.2f°C) ", temp);
-        assert(temp > 75.0f);  /* 116 * 0.64705 ≈ 75.06 */
+        assert(temp > 75.0f);  /* 154 * 0.48828 ≈ 75.20 */
+        assert(tmp37_degc_from_code(153) < 75.0f);  /* 74.71 */
         printf("PASS\n");
     }
 

@@ -39,6 +39,9 @@ int mock_printf_enabled = 0;
 uint8_t  mock_uart_tx_buf[MOCK_UART_TX_BUF_SIZE];
 uint16_t mock_uart_tx_len = 0;
 
+uint8_t mock_spi_tx_log[MOCK_SPI_LOG_SIZE][4];
+int     mock_spi_tx_count = 0;
+
 /* ========================= Mock UART RX buffer ==================== */
 #define MOCK_UART_RX_SLOTS 8
 
@@ -73,6 +76,7 @@ void spy_reset(void)
     memset(mock_uart_rx, 0, sizeof(mock_uart_rx));
     mock_uart_tx_len = 0;
     memset(mock_uart_tx_buf, 0, sizeof(mock_uart_tx_buf));
+    mock_spi_tx_count = 0;
 }
 
 const SpyRecord *spy_get(int index)
@@ -381,6 +385,10 @@ HAL_StatusTypeDef HAL_SPI_TransmitReceive(SPI_HandleTypeDef *hspi, uint8_t *pTxD
 
 HAL_StatusTypeDef HAL_SPI_Transmit(SPI_HandleTypeDef *hspi, uint8_t *pData, uint16_t Size, uint32_t Timeout)
 {
+    if (pData && mock_spi_tx_count < MOCK_SPI_LOG_SIZE) {
+        for (int i = 0; i < 4; i++) mock_spi_tx_log[mock_spi_tx_count][i] = (i < Size) ? pData[i] : 0;
+        mock_spi_tx_count++;
+    }
     spy_push((SpyRecord){
         .type  = SPY_SPI_TRANSMIT,
         .port  = NULL,
