@@ -69,13 +69,14 @@ def apply_errata(board, row):
     if len(refs) != n:
         notes.append("Duplicate refdes in upstream line (" + ",".join(sorted({r for r in refs if refs.count(r) > 1})) + ")")
     if board == "main" and mpn == "10118192-0002LF":
-        fixed = "HOLD: Mini-USB-B matching 32005-201 land pattern"
-        notes.append("BLOCKER: 10118192-0002LF is a MICRO-USB part; footprint is MINI-USB 32005-201. "
-                     "Ask PCBWay to propose a mini-USB-B that fits the 32005-201 pads; approve only after footprint check")
+        fixed = "UX60SC-MB-5ST (Hirose) or PCBWay-proposed equivalent; must fit 32005-201 land pattern"
+        notes.append("E1: upstream 10118192-0002LF is MICRO-USB; footprint is MINI-USB-B 32005-201 "
+                     "(5 pads 0.8 mm pitch, 4 SMD shell tabs at y=+/-4.45 mm, 2 NPTH posts 0.9 mm at 4.4 mm spacing). "
+                     "Candidate not yet checked against its drawing: PCBWay DFA or operator must confirm fit before placement")
     if board == "pa" and mpn == "WSL2816R1000FEH":
-        fixed = "WSL2816R0050FEA (verify)"
-        notes.append("BLOCKER: upstream MPN is 100 mOhm, schematic value and firmware (main.cpp Idq calc) assume 5 mOhm. "
-                     "20x error in Idq reading. Decide 5 mOhm (firmware as-is) vs keep 100 mOhm (better ADC resolution, change firmware)")
+        fixed = "WSL2816R0050FEA (5 mOhm; confirm PN at distributor)"
+        notes.append("E2 RESOLVED: use 5 mOhm. Upstream MPN is 100 mOhm; at the 1.68 A Idq target that is "
+                     "8.4 V at the INA241A3 (G=50) output, i.e. saturated. 5 mOhm gives 0.42 V at target, 0.71 V at 2.85 A max")
     if board == "pa" and mpn == "5113":
         fixed = "RC0402JR-070RL"
         notes.append("Upstream MPN 5113 is a Keystone test point, not a 0402 0R resistor")

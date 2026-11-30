@@ -19,14 +19,24 @@ The upstream BOM files are untouched. `build_bom.py` applies the fixes and lists
 
 | # | Board | Problem | Action |
 |---|---|---|---|
-| E1 | Main | USB connectors X2 and X53 are listed as `10118192-0002LF`, which is a **micro**-USB part. The footprint is **mini**-USB `32005-201` (Cypress Industries). PCBWay would place a part that doesn't fit. | Marked HOLD. Ask PCBWay to propose a mini-USB-B that matches the 32005-201 land pattern, and check the drawing before approving. |
-| E2 | PA (10E) | Shunt R10 has value "5mR" but MPN `WSL2816R1000FEH` is **100 mΩ**. Firmware `main.cpp` (Idq = V/(50 × 0.005)) assumes 5 mΩ, so Idq readings would be 20× high. | Not blocking phase 1. Decide before ordering any PA: either 5 mΩ `WSL2816R0050FEA` (firmware as-is, about 52 mA per ADC LSB, coarse) or 100 mΩ (about 2.6 mA per LSB, better for Idq calibration, needs a firmware change). |
+| E1 | Main | USB connectors X2 and X53 are listed as `10118192-0002LF`, which is a **micro**-USB part. The footprint is **mini**-USB-B `32005-201`, taken from the .brd: 5 pads at 0.8 mm pitch, 4 SMD shell tabs at y = ±4.45 mm, 2 NPTH posts Ø0.9 mm 4.4 mm apart. | Corrected BOM names Hirose `UX60SC-MB-5ST` or a PCBWay-proposed equivalent. **Not checked against the candidate's drawing** (vendor sites are blocked from this environment), so PCBWay DFA or you must confirm fit. Also seen in the .brd: shell tabs M1–M4 aren't connected to any net, and VBUS (pin 1) isn't connected on either port. Fine for bench work; note it for EMC and ESD. |
+| E2 | PA (10E) | Shunt R10 has value "5mR" but MPN `WSL2816R1000FEH` is **100 mΩ**. | **Resolved: use 5 mΩ** (`WSL2816R0050FEA`, confirm the PN). At the firmware's 1.68 A Idq target, 100 mΩ × 50 (INA241A3) = 8.4 V, so the amplifier saturates and calibration can't work. 5 mΩ gives 0.42 V at target and 0.71 V at the 2.85 A max. The firmware formula already assumes 5 mΩ. |
 | E3 | PA (10E) | 0R 0402 MPN `5113` is a Keystone test point. | Replaced with `RC0402JR-070RL`. |
 | E4 | Antenna | SMA qty is 11, but the refdes list has 16 feed connectors. | Order 16. |
 | E5 | Main | The 0.1 µF 0201 lines have qty/refdes mismatches and a duplicate C352. | Corrected BOM uses refdes counts (73 + 7). |
 | E6 | Power | Two value/MPN mismatches: 23.4k vs 23.7k, and 32.2k vs 32.4k. | Accept the MPN. Under 1.3% shift on the TPS562208 output. |
 | E7 | Synth | 100 MHz OCXO is `-3HC` in the BOM and `-3FC` in the Power Mgmt sheet. | Confirm the stability grade with the AD9523 phase-noise budget before ordering. |
 | E8 | Docs | The Power Mgmt V6 sheet still lists FT601 on the main board. The BOM and the 50T build use FT2232H. | Documentation only. See risk R3. |
+
+### Firmware and hardware findings from the E2 investigation (not BOM lines)
+
+| # | Where | Finding | Impact | Fix |
+|---|---|---|---|---|
+| F1 | `main.cpp` Idq and temp calc | All three ADS7830s run with the internal reference (`PDIRON_ADON`, REF pin has only a 0.1 µF cap in the .brd), so full scale is **2.5 V**. Firmware scales by **3.3/255**. | Every Idq and temperature reading is **32% high**. Idq calibration settles at about 1.27 A real instead of 1.68 A (safe direction). TMP37 temps read high, so fans come on early (safe direction). | Scale by `2.5/256`. One-line change in 6 places. |
+| F2 | `main.cpp` Idq calibration loop | The loop only steps the DAC down (Vg less negative, so more current) and continues while `abs(Idq − 1.68) > 0.2`. If one 4-count step overshoots past 1.88 A, it keeps raising current until DAC = 38. | **10E safety hazard**: possible full-current runaway on a GaN PA with no RF drive. Not a risk on 10N. | Stop when `Idq ≥ target − tol`, step down 1 count near target, add a hard overcurrent abort. Must be fixed before any PA board is powered. |
+| F3 | `main.cpp:196` `#define PowerAmplifier 1` | It's unconditional, so on 10N (no PA boards) the calibration runs against open INA241 inputs and drives the Vg DACs to their limit. | Harmless on 10N but pollutes bring-up logs. | Set it to 0 for the 10N build (or make it a build flag). |
+| F4 | ADS7830 COM pin (pad 11) on U10, U88, U89 | COM has only a 0.1 µF cap to GND, no DC path. In single-ended mode the inputs are measured against COM. | Possible offset or drift on all 24 channels. | Bench check at G3: measure COM DC voltage. If it isn't about 0 V, bodge it to GND (on U10 and U88 it's next to pad 12, which is GND). |
+| F5 | README | README says U88 = 0x48, U89 = 0x4A and U10 = thermistors. The copper says U10 = PA ADC at 0x48, U88 = PA ADC at 0x4A, U89 = temperature at 0x49. | Firmware addresses **match the hardware**; only the docs are wrong. | Docs fix only |
 
 ## 3. Sourcing strategy
 
