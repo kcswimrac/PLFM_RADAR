@@ -149,8 +149,8 @@ test_bug14_diag_section_args: test_bug14_diag_section_args.c $(MOCK_OBJS)
 	$(CC) $(CFLAGS) $(INCLUDES) $< $(MOCK_OBJS) -o $@
 
 # Standalone tests (pure logic, no mocks)
-test_bug12_pa_cal_loop_inverted: test_bug12_pa_cal_loop_inverted.c
-	$(CC) $(CFLAGS) $< -lm -o $@
+test_bug12_pa_cal_loop_inverted: test_bug12_pa_cal_loop_inverted.c ../9_1_1_C_Cpp_Libraries/pa_bias.h
+	$(CC) $(CFLAGS) -I../9_1_1_C_Cpp_Libraries $< -lm -o $@
 
 test_bug13_dac2_adc_buffer_mismatch: test_bug13_dac2_adc_buffer_mismatch.c
 	$(CC) $(CFLAGS) $< -lm -o $@
@@ -163,11 +163,11 @@ test_gap3_emergency_stop_rails: test_gap3_emergency_stop_rails.c $(MOCK_OBJS)
 test_gap3_iwdg_config: test_gap3_iwdg_config.c
 	$(CC) $(CFLAGS) $< -lm -o $@
 
-test_gap3_temperature_max: test_gap3_temperature_max.c
-	$(CC) $(CFLAGS) $< -lm -o $@
+test_gap3_temperature_max: test_gap3_temperature_max.c ../9_1_1_C_Cpp_Libraries/pa_bias.h
+	$(CC) $(CFLAGS) -I../9_1_1_C_Cpp_Libraries $< -lm -o $@
 
-test_gap3_idq_periodic_reread: test_gap3_idq_periodic_reread.c
-	$(CC) $(CFLAGS) $< -lm -o $@
+test_gap3_idq_periodic_reread: test_gap3_idq_periodic_reread.c ../9_1_1_C_Cpp_Libraries/pa_bias.h
+	$(CC) $(CFLAGS) -I../9_1_1_C_Cpp_Libraries $< -lm -o $@
 
 test_gap3_emergency_state_ordering: test_gap3_emergency_state_ordering.c
 	$(CC) $(CFLAGS) $< -o $@
