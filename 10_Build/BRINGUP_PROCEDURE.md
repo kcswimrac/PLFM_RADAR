@@ -127,4 +127,4 @@ Record the output level and the phase noise at 10 kHz and 100 kHz offset. Plan 0
 - Expected sidebands: 10.47–10.49 and 10.51–10.53 GHz (plan 0), or 10.37–10.39 and 10.41–10.43 GHz (plan 1).
 - **Target:** channel-to-channel power within ±1.5 dB. That's a target, not upstream data. Investigate outliers before beam tests.
 
-**G3 pass:** FPGA data path verified per the upstream worksheet, all four beamformers read back, switch port confirmed, all 16 channels transmitting into loads with recorded power. **Only then** do cable-phase measurement (finding F9) and radiated work under the licensing plan (risk R1).
+**G3 pass:** FPGA data path verified per the upstream worksheet, all four beamformers read back, switch port confirmed, all 16 channels transmitting into loads with recorded power. **Only then** do radiated work under the licensing plan (risk R1). The first radiated task is array phase calibration: corner reflector on boresight at ≥ 5 m, TX and RX phase per element read from the FPGA range stream. Method is in the `9_Firmware/tools/beam_cal.py` docstring. Then `python3 beam_cal.py measured.csv` and rebuild the STM32 firmware.

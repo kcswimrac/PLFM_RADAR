@@ -78,7 +78,7 @@ TESTS_STANDALONE := test_bug12_pa_cal_loop_inverted \
 TESTS_WITH_PLATFORM := test_bug11_platform_spi_transmit_only
 
 # C++ tests (AGC outer loop)
-TESTS_WITH_CXX := test_agc_outer_loop
+TESTS_WITH_CXX := test_agc_outer_loop test_beam_cal
 
 # GPS driver tests (need mocks + GPS source + -lm)
 TESTS_GPS := test_um982_gps
@@ -201,6 +201,9 @@ ADAR1000_Manager.o: $(CXX_LIB_DIR)/ADAR1000_Manager.cpp $(CXX_LIB_DIR)/ADAR1000_
 # --- C++ test binary rules ---
 
 test_agc_outer_loop: test_agc_outer_loop.cpp $(CXX_OBJS) $(MOCK_OBJS)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $< $(CXX_OBJS) $(MOCK_OBJS) -o $@
+
+test_beam_cal: test_beam_cal.cpp $(CXX_OBJS) $(MOCK_OBJS)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $< $(CXX_OBJS) $(MOCK_OBJS) -o $@
 
 # Convenience target

@@ -40,3 +40,4 @@ test_agc_outer_loop
 test_um982_gps
 test_lo_plan0
 test_lo_plan1
+test_beam_cal

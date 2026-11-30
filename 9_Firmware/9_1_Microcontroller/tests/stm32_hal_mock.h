@@ -203,6 +203,12 @@ void mock_uart_rx_clear(UART_HandleTypeDef *huart);
 /* Capture buffer for UART TX data (to verify commands sent to GPS module) */
 #define MOCK_UART_TX_BUF_SIZE 2048
 
+/* SPI transmit payload capture (first 4 bytes of each HAL_SPI_Transmit),
+ * cleared by spy_reset().  Used to assert register addresses/data. */
+#define MOCK_SPI_LOG_SIZE 4096
+extern uint8_t mock_spi_tx_log[MOCK_SPI_LOG_SIZE][4];
+extern int     mock_spi_tx_count;
+
 extern uint8_t  mock_uart_tx_buf[MOCK_UART_TX_BUF_SIZE];
 extern uint16_t mock_uart_tx_len;
 void mock_uart_tx_clear(void);

@@ -3,6 +3,7 @@
 #include "stm32f7xx_hal.h"
 #include "ADAR1000_Manager.h"
 #include "diag_log.h"
+#include "beam_cal_table.h"
 #include <cmath>
 #include <cstring>
 
@@ -89,6 +90,25 @@ const uint8_t ADAR1000Manager::VM_Q[128] = {
 ADAR1000Manager::ADAR1000Manager() {
     for (int i = 0; i < 4; ++i) {
         devices_.push_back(std::make_unique<ADAR1000Device>(i));
+    }
+    setPhaseCalibration(BEAM_CAL_TX_PHASE, BEAM_CAL_RX_PHASE);
+}
+
+void ADAR1000Manager::setPhaseCalibration(const uint8_t tx_offsets[16], const uint8_t rx_offsets[16]) {
+    for (int k = 0; k < 16; ++k) {
+        tx_phase_cal_[k] = tx_offsets[k] & 0x7F;
+        rx_phase_cal_[k] = rx_offsets[k] & 0x7F;
+    }
+}
+
+// 16-element uniform linear array, d = lambda/2 (14.35 mm patch pitch):
+// element k phase = k * pi * sin(theta).  Frequency independent for d = lambda/2.
+void ADAR1000Manager::calculatePhaseSettings16(float angle_degrees, uint8_t phase_settings[16]) {
+    const float s = sinf(angle_degrees * (float)M_PI / 180.0f);
+    for (int k = 0; k < 16; ++k) {
+        // codes per element step: pi*s rad = 64*s codes (128 codes = 2*pi)
+        long code = lroundf((float)k * 64.0f * s);
+        phase_settings[k] = (uint8_t)(((code % 128) + 128) % 128);
     }
 }
 
@@ -242,10 +262,12 @@ void ADAR1000Manager::pulseRXMode() {
 bool ADAR1000Manager::setBeamAngle(float angle_degrees, BeamDirection direction) {
     DIAG("BF", "setBeamAngle(%.1f deg, %s)", (double)angle_degrees,
          direction == BeamDirection::TX ? "TX" : "RX");
-    uint8_t phase_settings[4];
-    calculatePhaseSettings(angle_degrees, phase_settings);
+    /* F9: was a 4-element ramp repeated on every ADAR1000 (wrong for a
+     * 16-element line).  Now a true 16-element progressive phase. */
+    uint8_t phase16[16];
+    calculatePhaseSettings16(angle_degrees, phase16);
     DIAG("BF", "  phase[0..3] = %u, %u, %u, %u",
-         phase_settings[0], phase_settings[1], phase_settings[2], phase_settings[3]);
+         phase16[0], phase16[1], phase16[2], phase16[3]);
 
     if (direction == BeamDirection::TX) {
         setAllDevicesTXMode();
@@ -256,15 +278,13 @@ bool ADAR1000Manager::setBeamAngle(float angle_degrees, BeamDirection direction)
     for (uint8_t dev = 0; dev < devices_.size(); ++dev) {
         for (uint8_t ch = 0; ch < 4; ++ch) {
             if (direction == BeamDirection::TX) {
-                adarSetTxPhase(dev, ch + 1, phase_settings[ch], BROADCAST_OFF);
                 adarSetTxVgaGain(dev, ch + 1, kDefaultTxVgaGain, BROADCAST_OFF);
             } else {
-                adarSetRxPhase(dev, ch + 1, phase_settings[ch], BROADCAST_OFF);
                 adarSetRxVgaGain(dev, ch + 1, kDefaultRxVgaGain, BROADCAST_OFF);
             }
         }
     }
-    return true;
+    return setCustomBeamPattern16(phase16, direction);
 }
 
 bool ADAR1000Manager::setCustomBeamPattern(const uint8_t phase_settings[4], const uint8_t gain_settings[4], BeamDirection direction) {
@@ -868,11 +888,15 @@ void ADAR1000Manager::adarSetRamBypass(uint8_t deviceIndex, uint8_t broadcast) {
 }
 
 void ADAR1000Manager::adarSetRxPhase(uint8_t deviceIndex, uint8_t channel, uint8_t phase, uint8_t broadcast) {
-    uint8_t i_val = VM_I[phase % 128];
-    uint8_t q_val = VM_Q[phase % 128];
+    /* F11: channel is 1-based (1..4); old code used (channel & 0x03), which
+     * wrote ch1->CH2, ch2->CH3, ch3->CH4, ch4->CH1. */
+    const uint8_t idx = channelIndex(channel);
+    const uint8_t p = (uint8_t)((phase + rx_phase_cal_[(deviceIndex * 4 + idx) & 0x0F]) & 0x7F);
+    uint8_t i_val = VM_I[p];
+    uint8_t q_val = VM_Q[p];
 
-    uint32_t mem_addr_i = REG_CH1_RX_PHS_I + (channel & 0x03) * 2;
-    uint32_t mem_addr_q = REG_CH1_RX_PHS_Q + (channel & 0x03) * 2;
+    uint32_t mem_addr_i = REG_CH1_RX_PHS_I + idx * 2;
+    uint32_t mem_addr_q = REG_CH1_RX_PHS_Q + idx * 2;
 
     adarWrite(deviceIndex, mem_addr_i, i_val, broadcast);
     adarWrite(deviceIndex, mem_addr_q, q_val, broadcast);
@@ -880,11 +904,13 @@ void ADAR1000Manager::adarSetRxPhase(uint8_t deviceIndex, uint8_t channel, uint8
 }
 
 void ADAR1000Manager::adarSetTxPhase(uint8_t deviceIndex, uint8_t channel, uint8_t phase, uint8_t broadcast) {
-    uint8_t i_val = VM_I[phase % 128];
-    uint8_t q_val = VM_Q[phase % 128];
+    const uint8_t idx = channelIndex(channel);   /* F11: 1-based channel */
+    const uint8_t p = (uint8_t)((phase + tx_phase_cal_[(deviceIndex * 4 + idx) & 0x0F]) & 0x7F);
+    uint8_t i_val = VM_I[p];
+    uint8_t q_val = VM_Q[p];
 
-    uint32_t mem_addr_i = REG_CH1_TX_PHS_I + (channel & 0x03) * 2;
-    uint32_t mem_addr_q = REG_CH1_TX_PHS_Q + (channel & 0x03) * 2;
+    uint32_t mem_addr_i = REG_CH1_TX_PHS_I + idx * 2;
+    uint32_t mem_addr_q = REG_CH1_TX_PHS_Q + idx * 2;
 
     adarWrite(deviceIndex, mem_addr_i, i_val, broadcast);
     adarWrite(deviceIndex, mem_addr_q, q_val, broadcast);
@@ -892,13 +918,13 @@ void ADAR1000Manager::adarSetTxPhase(uint8_t deviceIndex, uint8_t channel, uint8
 }
 
 void ADAR1000Manager::adarSetRxVgaGain(uint8_t deviceIndex, uint8_t channel, uint8_t gain, uint8_t broadcast) {
-    uint32_t mem_addr = REG_CH1_RX_GAIN + (channel & 0x03);
+    uint32_t mem_addr = REG_CH1_RX_GAIN + channelIndex(channel);   /* F11 */
     adarWrite(deviceIndex, mem_addr, gain, broadcast);
     adarWrite(deviceIndex, REG_LOAD_WORKING, 0x1, broadcast);
 }
 
 void ADAR1000Manager::adarSetTxVgaGain(uint8_t deviceIndex, uint8_t channel, uint8_t gain, uint8_t broadcast) {
-    uint32_t mem_addr = REG_CH1_TX_GAIN + (channel & 0x03);
+    uint32_t mem_addr = REG_CH1_TX_GAIN + channelIndex(channel);   /* F11 */
     adarWrite(deviceIndex, mem_addr, gain, broadcast);
     adarWrite(deviceIndex, REG_LOAD_WORKING, LD_WRK_REGS_LDTX_OVERRIDE, broadcast);
 }
