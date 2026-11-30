@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Consolidate AERIS-10 upstream BOMs into one build BOM plus PCBWay upload packages.
+
+Reads the upstream BOM/CPL/Gerber files under
+"4_Schematics and Boards Layout/4_7_Production Files" (never modifies them) and writes:
+
+  10_Build/BOM_consolidated.csv           one row per BOM line, all boards, with
+                                          errata fixes, sourcing decision and price estimates
+  10_Build/pcbway_upload/<board>/         corrected BOM (.xlsx), CPL copy, Gerber zip
+  10_Build/bom_check_report.txt           qty vs refdes and CPL coverage checks
+
+Run from anywhere:  python3 10_Build/build_bom.py
+Requires: openpyxl
+"""
+import csv, re, shutil, zipfile
+from pathlib import Path
+import openpyxl
+
+ROOT = Path(__file__).resolve().parents[1]
+PROD = ROOT / "4_Schematics and Boards Layout" / "4_7_Production Files"
+OUT = ROOT / "10_Build"
+UP = OUT / "pcbway_upload"
+
+# board key -> (gerber dir, bom file, gerber file prefix, variant scope, assemble qty first article)
+BOARDS = {
+    "main":    ("Gerber_Main_Board",    "BOM_Main_Board.xlsx",    "RADAR_Main_Board",          "10N+10E", 1),
+    "synth":   ("Gerber_freq_synth",    "BOM_Freq_Synth.xlsx",    "Clocks_Freq_Synth_board",   "10N+10E", 1),
+    "power":   ("Gerber_PowerBoard",    "BOM_Power_Board.xlsx",   "PowerBoard",                "10N+10E", 2),
+    "antenna": ("Gerber_Patch_Antenna", "BOM_Patch_Antenna.xlsx", "Patch_Anetnna_16_8",        "10N",     0),
+    "pa":      ("Gerber_PA",            "BOM_PA.xlsx",            "RF_PA",                     "10E only", 0),
+}
+
+# Parts we buy ourselves from authorized distributors and consign to PCBWay.
+# Reason: high value, counterfeit risk via brokers, or upstream already consigned them.
+CONSIGN = {
+    "ADTR1107ACCZ", "ADAR1000ACCZN", "AD9484BCPZ-500", "AD9708AR", "XC7A50T-2FTG256I",
+    "LTC5552IUDB#TRMPBF", "AD8352ACPZ-R7", "AD9523BCPZ", "ADF4382ABCCZ", "QPA2962",
+    "M3SWA2-34DR+", "EP4RKU+", "MTX2-143+", "142-0731-211", "AT93C46A-10SQ-2.7",
+    "CVHD-950-50.000", "ECOC-2522-100.000-3HC", "CJT-T-P-HH-ST-TH1",
+}
+
+# Unit price estimates, USD, qty 1-25, from distributor listings found 2026-11-30.
+# These are planning numbers only. Re-quote before committing money.
+PRICE = {
+    "ADTR1107ACCZ":       (145.0, "DigiKey USD listing ~$137-148"),
+    "ADAR1000ACCZN":      (191.0, "Octopart/DigiKey $191; other distributors far higher"),
+    "ADF4382ABCCZ":       (270.0, "Richardson $215 (0 stock) / DigiKey $272-316"),
+    "AD9484BCPZ-500":     (90.0,  "Octopart $73; DigiKey EU ~EUR86"),
+    "XC7A50T-2FTG256I":   (90.0,  "DigiKey EU ~EUR78-85; Avnet $88"),
+    "QPA2962":            (613.0, "Qorvo store $612.95 (1-24)"),
+}
+# Rough placeholders where no live price was pulled (flagged UNVERIFIED in the CSV).
+PRICE_ROUGH = {
+    "AD9523BCPZ": 75, "LTC5552IUDB#TRMPBF": 30, "AD8352ACPZ-R7": 15, "AD9708AR": 12,
+    "M3SWA2-34DR+": 15, "EP4RKU+": 10, "MTX2-143+": 8, "142-0731-211": 7,
+    "CVHD-950-50.000": 40, "ECOC-2522-100.000-3HC": 60, "CJT-T-P-HH-ST-TH1": 25,
+    "STM32F746ZGT7": 18, "FT2232HQ": 6, "MT25QL01GBBB8E12-0AUT": 15, "DAC5578SRGET": 6,
+    "ADS7830IPWR": 4, "INA241A3IDGKR": 3, "OPA4703EA/250": 6, "AT93C46A-10SQ-2.7": 1,
+    "TPS562208DDCT": 1, "ADM7151ACPZ-04-R7": 6, "TPS7A8300RGRR": 5, "LM2662MX/NOPB": 2,
+}
+
+# Errata: (board, mpn_upstream or None, match on value) -> correction
+def apply_errata(board, row):
+    mpn, val, refs = row["mpn_upstream"], row["value"], row["refdes_list"]
+    notes, fixed = [], mpn
+    n = len(set(refs))
+    if n != row["qty_upstream"]:
+        notes.append(f"QTY: upstream says {row['qty_upstream']}, refdes list has {n} unique; using {n}")
+    if len(refs) != n:
+        notes.append("Duplicate refdes in upstream line (" + ",".join(sorted({r for r in refs if refs.count(r) > 1})) + ")")
+    if board == "main" and mpn == "10118192-0002LF":
+        fixed = "HOLD: Mini-USB-B matching 32005-201 land pattern"
+        notes.append("BLOCKER: 10118192-0002LF is a MICRO-USB part; footprint is MINI-USB 32005-201. "
+                     "Ask PCBWay to propose a mini-USB-B that fits the 32005-201 pads; approve only after footprint check")
+    if board == "pa" and mpn == "WSL2816R1000FEH":
+        fixed = "WSL2816R0050FEA (verify)"
+        notes.append("BLOCKER: upstream MPN is 100 mOhm, schematic value and firmware (main.cpp Idq calc) assume 5 mOhm. "
+                     "20x error in Idq reading. Decide 5 mOhm (firmware as-is) vs keep 100 mOhm (better ADC resolution, change firmware)")
+    if board == "pa" and mpn == "5113":
+        fixed = "RC0402JR-070RL"
+        notes.append("Upstream MPN 5113 is a Keystone test point, not a 0402 0R resistor")
+    if board == "power" and mpn == "RK73H2ATTD2372F":
+        notes.append("Value says 23.4k, MPN is 23.7k. <1.3% Vout shift on TPS562208; accept MPN")
+    if board == "power" and mpn == "CRCW080532K4FKEAHP":
+        notes.append("Value says 32.2k, MPN is 32.4k (3.26 V vs 3.24 V rail); accept MPN")
+    if board == "antenna" and mpn == "142-0731-211":
+        notes.append("Upstream qty 11 but 16 feed connectors (J1-J17); order 16")
+    if board == "synth" and mpn == "ECOC-2522-100.000-3HC":
+        notes.append("Power Mgmt V6.xlsx lists -3FC variant; confirm intended stability grade before ordering")
+    return fixed, notes
+
+def read_bom(board):
+    gdir, bom, _, scope, _ = BOARDS[board]
+    ws = openpyxl.load_workbook(PROD / gdir / bom, data_only=True).active
+    rows = list(ws.iter_rows(values_only=True))
+    out = []
+    for r in rows[1:]:
+        if r[0] is None:
+            continue
+        refs = [x.strip() for x in str(r[4] or "").split(",") if x.strip()]
+        mpn = str(r[6]).strip() if r[6] else ""
+        remarks = " ".join(str(c) for c in r[7:] if c) if len(r) > 7 else ""
+        dnp = ("Do Not Put" in mpn) or ("DNP" in remarks) or ("Not a component" in mpn)
+        out.append(dict(board=board, scope=scope, qty_upstream=int(r[0]), value=str(r[1] or "").strip(),
+                        device=str(r[2] or ""), package=str(r[3] or ""), refdes_list=refs,
+                        mpn_upstream=mpn, dnp=dnp, remarks=remarks))
+    return out
+
+def classify(mpn):
+    base = mpn.split(" ")[0]
+    if base in CONSIGN:
+        return "CONSIGN (we buy, ship to PCBWay)"
+    return "PCBWay turnkey"
+
+def main():
+    UP.mkdir(parents=True, exist_ok=True)
+    rows, report = [], []
+    for board, (gdir, _, prefix, scope, asm_qty) in BOARDS.items():
+        bom = read_bom(board)
+        # CPL coverage
+        cpl_ws = openpyxl.load_workbook(PROD / gdir / "CPL.xlsx", data_only=True).active
+        cpl = {str(r[0]).strip() for r in list(cpl_ws.iter_rows(values_only=True))[1:] if r[0]}
+        bom_refs = {x for b in bom if not b["dnp"] for x in b["refdes_list"]}
+        missing = sorted(bom_refs - cpl)
+        report.append(f"[{board}] BOM placed refdes={len(bom_refs)}  CPL entries={len(cpl)}  "
+                      f"in BOM not in CPL={len(missing)} {missing[:20]}")
+        wb = openpyxl.Workbook(); ws = wb.active; ws.title = "BOM"
+        ws.append(["Item #", "Designator", "Qty", "Manufacturer Part Number", "Value/Description",
+                   "Package", "Type", "Supply", "Notes"])
+        item = 0
+        for b in bom:
+            fixed, notes = apply_errata(board, b)
+            qty = len(set(b["refdes_list"]))
+            base = fixed.split(" ")[0]
+            supply = "DNP" if b["dnp"] else classify(b["mpn_upstream"])
+            if base in PRICE:
+                unit, src = PRICE[base]
+            elif base in PRICE_ROUGH:
+                unit, src = PRICE_ROUGH[base], "UNVERIFIED rough estimate"
+            else:
+                unit, src = None, ""
+            ext = round(unit * qty, 2) if unit is not None else ""
+            for n in notes:
+                report.append(f"[{board}] {b['value'] or b['device']} {b['mpn_upstream']}: {n}")
+            rows.append(dict(board=board, scope=scope, qty_per_board=qty,
+                             refdes=",".join(dict.fromkeys(b["refdes_list"])), value=b["value"],
+                             device=b["device"], package=b["package"], mpn_upstream=b["mpn_upstream"],
+                             mpn_to_order=fixed, supply=supply, unit_usd_est=unit if unit is not None else "",
+                             ext_usd_per_board=ext, price_source=src, flags=" | ".join(notes)))
+            if not b["dnp"]:
+                item += 1
+                tht = any(k in b["package"].upper() for k in ["1420731211", "22-23", "AK300", "CJTT", "2X0", "MA10"])
+                ws.append([item, ",".join(dict.fromkeys(b["refdes_list"])), qty, fixed, b["value"] or b["device"],
+                           b["package"], "THT" if tht else "SMD",
+                           "Customer supplied (consigned)" if supply.startswith("CONSIGN") else "PCBWay source",
+                           " | ".join(notes)])
+        bd = UP / board; bd.mkdir(exist_ok=True)
+        wb.save(bd / f"BOM_{board}_corrected.xlsx")
+        shutil.copy(PROD / gdir / "CPL.xlsx", bd / f"CPL_{board}.xlsx")
+        with zipfile.ZipFile(bd / f"Gerber_{board}.zip", "w", zipfile.ZIP_DEFLATED) as z:
+            for f in sorted((PROD / gdir).iterdir()):
+                if f.is_file() and f.suffix.lower() not in (".xlsx", ".csv") and "BOM" not in f.name:
+                    z.write(f, f.name)
+    with open(OUT / "BOM_consolidated.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
+    (OUT / "bom_check_report.txt").write_text("\n".join(report) + "\n")
+    # summary
+    tot = {}
+    for r in rows:
+        if r["ext_usd_per_board"] != "" and r["supply"].startswith("CONSIGN"):
+            tot[r["board"]] = tot.get(r["board"], 0) + r["ext_usd_per_board"]
+    print("Consigned parts, est USD per board:", {k: round(v) for k, v in tot.items()})
+    print("\n".join(report))
+
+if __name__ == "__main__":
+    main()
