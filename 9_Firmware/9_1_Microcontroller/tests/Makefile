@@ -70,7 +70,9 @@ TESTS_STANDALONE := test_bug12_pa_cal_loop_inverted \
                     test_gap3_idq_periodic_reread \
                     test_gap3_emergency_state_ordering \
                     test_gap3_overtemp_emergency_stop \
-                    test_gap3_health_watchdog_cold_start
+                    test_gap3_health_watchdog_cold_start \
+                    test_lo_plan0 \
+                    test_lo_plan1
 
 # Tests that need platform_noos_stm32.o + mocks
 TESTS_WITH_PLATFORM := test_bug11_platform_spi_transmit_only
@@ -165,6 +167,12 @@ test_gap3_iwdg_config: test_gap3_iwdg_config.c
 
 test_gap3_temperature_max: test_gap3_temperature_max.c ../9_1_1_C_Cpp_Libraries/pa_bias.h
 	$(CC) $(CFLAGS) -I../9_1_1_C_Cpp_Libraries $< -lm -o $@
+
+test_lo_plan0: test_lo_plan.c ../9_1_1_C_Cpp_Libraries/lo_plan.h
+	$(CC) $(CFLAGS) -I../9_1_1_C_Cpp_Libraries -DAERIS_LO_PLAN=0 $< -o $@
+
+test_lo_plan1: test_lo_plan.c ../9_1_1_C_Cpp_Libraries/lo_plan.h
+	$(CC) $(CFLAGS) -I../9_1_1_C_Cpp_Libraries -DAERIS_LO_PLAN=1 $< -o $@
 
 test_gap3_idq_periodic_reread: test_gap3_idq_periodic_reread.c ../9_1_1_C_Cpp_Libraries/pa_bias.h
 	$(CC) $(CFLAGS) -I../9_1_1_C_Cpp_Libraries $< -lm -o $@

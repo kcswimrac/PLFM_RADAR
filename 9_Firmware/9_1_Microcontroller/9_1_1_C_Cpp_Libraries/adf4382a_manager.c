@@ -84,7 +84,7 @@ int ADF4382A_Manager_Init(ADF4382A_Manager *manager, SyncMethod method)
          TX_CS_Pin, RX_CS_Pin, (unsigned long)ADF4382A_SPI_SPEED_HZ,
          (const void*)manager->spi_tx_param.platform_ops);
 
-    // Configure TX parameters (10.5 GHz)
+    // Configure TX parameters (TX_FREQ_HZ, see lo_plan.h)
     memset(&tx_param, 0, sizeof(tx_param));
     tx_param.spi_3wire_en = 0;
     tx_param.cmos_3v3 = 1;
@@ -98,7 +98,7 @@ int ADF4382A_Manager_Init(ADF4382A_Manager *manager, SyncMethod method)
     tx_param.ld_count = 0x07;
     tx_param.spi_init = &manager->spi_tx_param;
     
-    // Configure RX parameters (10.38 GHz)
+    // Configure RX parameters (RX_FREQ_HZ, see lo_plan.h)
     memset(&rx_param, 0, sizeof(rx_param));
     rx_param.spi_3wire_en = 0;
     rx_param.cmos_3v3 = 1;
@@ -154,9 +154,9 @@ int ADF4382A_Manager_Init(ADF4382A_Manager *manager, SyncMethod method)
     DIAG("LO", "5 ms inter-device delay complete");
     
     // Initialize RX device
-    DIAG("LO", "--- RX ADF4382A init (10.38 GHz) ---");
+    DIAG("LO", "--- RX ADF4382A init (%llu Hz) ---", (unsigned long long)RX_FREQ_HZ);
     uint32_t t_rx = HAL_GetTick();
-    printf("Initializing RX ADF4382A (10.38 GHz) on SPI4...\n");
+    printf("Initializing RX ADF4382A (%llu Hz) on SPI4...\n", (unsigned long long)RX_FREQ_HZ);
     ret = adf4382_init(&manager->rx_dev, &rx_param);
     DIAG("LO", "RX adf4382_init() returned %d (took %lu ms)",
          ret, (unsigned long)(HAL_GetTick() - t_rx));

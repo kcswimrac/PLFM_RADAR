@@ -3,6 +3,7 @@
 | File | Purpose |
 |---|---|
 | `PROCUREMENT_PLAN.md` | Scope, BOM errata, consigned-parts list, phased buys with gates, fab specs, risks |
+| `REWORK_U30_LO_LDO.md` | Power board rework for 12 V input (U30 fed from +5V5_PA) |
 | `PCBWAY_BROWSER_AGENT_PROMPT.md` | Prompt for a browser-driving Claude session to build the PCBWay quote cart (no checkout) |
 | `BOM_consolidated.csv` | All boards, one row per BOM line, corrected MPNs, sourcing, price estimates, flags |
 | `bom_check_report.txt` | Qty/refdes and BOM-vs-CPL checks, errata list |

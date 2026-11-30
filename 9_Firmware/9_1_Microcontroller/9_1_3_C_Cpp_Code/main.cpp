@@ -822,33 +822,31 @@ void attemptErrorRecovery(SystemError_t error) {
 ////////////////////////////////////////////////////////////////////////////////
 void Emergency_Stop(void) {
     DIAG_ERR("PA", ">>> EMERGENCY_STOP ACTIVATED <<<");
-    /* Immediately clear all DAC outputs to zero using hardware CLR */
-    DIAG_ERR("PA", "Clearing DAC1 outputs via CLR pin");
-    DAC5578_ActivateClearPin(&hdac1);
-    DIAG_ERR("PA", "Clearing DAC2 outputs via CLR pin");
-    DAC5578_ActivateClearPin(&hdac2);
-
-    /* [GAP-3 FIX 1] Cut RF and PA power rails — DAC CLR alone is not enough.
-     * With gate voltage cleared but VDD still energized, PAs can self-bias
-     * or oscillate.  Disable everything in fast-to-slow order:
-     *   1. TX mixers (stop RF immediately)
-     *   2. PA 5V per-element supplies
-     *   3. PA 5.5V bulk supply
-     *   4. RFPA VDD enable
-     */
+    /* F7: safe order for depletion-mode GaN (QPA2962):
+     *   1. TX mixers off (stop RF drive)
+     *   2. DAC CLR -> FULL scale = most negative Vg = pinch-off
+     *      (CLR code set to FULL at init; code 0 would be Vg = 0 V = fully ON)
+     *   3. 22 V drain (RFPA VDD) off
+     *   4. ADTR1107 PA 5 V supplies off
+     * +5V5_PA (gate-bias op-amps, -5V5 via LM2662, and +5V0_LO after the U30
+     * rework) is deliberately LEFT ON: removing gate bias while drain
+     * capacitance is still charged turns the PAs fully on. */
     DIAG_ERR("PA", "Disabling TX mixers (GPIOD pin 11 LOW)");
     HAL_GPIO_WritePin(GPIOD, GPIO_PIN_11, GPIO_PIN_RESET);
+
+    DIAG_ERR("PA", "DAC CLR -> full scale (Vg pinch-off) on DAC1/DAC2");
+    DAC5578_ActivateClearPin(&hdac1);
+    DAC5578_ActivateClearPin(&hdac2);
+
+    DIAG_ERR("PA", "Disabling RFPA VDD (EN_DIS_RFPA_VDD LOW)");
+    HAL_GPIO_WritePin(EN_DIS_RFPA_VDD_GPIO_Port, EN_DIS_RFPA_VDD_Pin, GPIO_PIN_RESET);
 
     DIAG_ERR("PA", "Cutting PA 5V supplies (PA1/PA2/PA3 LOW)");
     HAL_GPIO_WritePin(EN_P_5V0_PA1_GPIO_Port, EN_P_5V0_PA1_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(EN_P_5V0_PA2_GPIO_Port, EN_P_5V0_PA2_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(EN_P_5V0_PA3_GPIO_Port, EN_P_5V0_PA3_Pin, GPIO_PIN_RESET);
 
-    DIAG_ERR("PA", "Cutting PA 5.5V supply (EN_P_5V5_PA LOW)");
-    HAL_GPIO_WritePin(EN_P_5V5_PA_GPIO_Port, EN_P_5V5_PA_Pin, GPIO_PIN_RESET);
-
-    DIAG_ERR("PA", "Disabling RFPA VDD (EN_DIS_RFPA_VDD LOW)");
-    HAL_GPIO_WritePin(EN_DIS_RFPA_VDD_GPIO_Port, EN_DIS_RFPA_VDD_Pin, GPIO_PIN_RESET);
+    DIAG_ERR("PA", "+5V5_PA gate-bias rail kept ON (pinch-off held)");
 
     DIAG_ERR("PA", "All PA rails cut -- entering infinite hold loop (manual reset required)");
     /* Keep outputs cleared until reset.
@@ -1627,6 +1625,16 @@ int main(void)
     ///////////////////////////////////////////////////////////////////////////////////
     ///////////////////////////////////////ADF4382/////////////////////////////////////
     ///////////////////////////////////////////////////////////////////////////////////
+    /* F6: EN_P_5V5_PA was never driven high.  +5V5_PA powers the PA gate-bias
+     * op-amps (and their -5V5 rail via LM2662) and, after the 12 V-input U30
+     * rework (10_Build/REWORK_U30_LO_LDO.md), the U30 LDO that makes +5V0_LO
+     * for both ADF4382A.  Enable it before LO init and before any PA drain
+     * supply.  DAC5578 powers up at code 0 (Vg = 0 V), but the 22 V drain stays
+     * off until the DACs are written to pinch-off in the PA block. */
+    DIAG("PWR", "Enabling +5V5_PA (gate-bias rail; +5V0_LO feed after U30 rework)");
+    HAL_GPIO_WritePin(EN_P_5V5_PA_GPIO_Port, EN_P_5V5_PA_Pin, GPIO_PIN_SET);
+    HAL_Delay(20);
+
     DIAG_SECTION("ADF4382A LO INIT");
     printf("Starting ADF4382A Radar LO System...\n");
     printf("Using SPI4 with TIMED SYNCHRONIZATION (60 MHz clocks)\n");
@@ -1866,8 +1874,10 @@ int main(void)
 
 	  /* Configure clear code behavior */
 	  DIAG("PA", "Setting clear code to ZERO on both DACs");
-	  DAC5578_SetClearCode(&hdac1, DAC5578_CLR_CODE_ZERO); // Clear to 0V on CLR pulse
-	  DAC5578_SetClearCode(&hdac2, DAC5578_CLR_CODE_ZERO); // Clear to 0V on CLR pulse
+	  /* F7: Vg = -2.443 x Vdac (inverting OPA4703 stage). Code 0 = Vg 0 V = GaN fully ON.
+   * CLR must go to FULL scale = most negative Vg = pinch-off. */
+  DAC5578_SetClearCode(&hdac1, DAC5578_CLR_CODE_FULL); // CLR -> pinch-off
+	  DAC5578_SetClearCode(&hdac2, DAC5578_CLR_CODE_FULL); // CLR -> pinch-off
 
 	  /* Configure LDAC so all channels update simultaneously on hardware LDAC */
 	  DIAG("PA", "Setting LDAC mask=0xFF on both DACs (all channels respond)");
