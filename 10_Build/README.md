@@ -1,0 +1,12 @@
+# 10_Build: first-article build package (AERIS-10N)
+
+| File | Purpose |
+|---|---|
+| `PROCUREMENT_PLAN.md` | Scope, BOM errata, consigned-parts list, phased buys with gates, fab specs, risks |
+| `PCBWAY_BROWSER_AGENT_PROMPT.md` | Prompt for a browser-driving Claude session to build the PCBWay quote cart (no checkout) |
+| `BOM_consolidated.csv` | All boards, one row per BOM line, corrected MPNs, sourcing, price estimates, flags |
+| `bom_check_report.txt` | Qty/refdes and BOM-vs-CPL checks, errata list |
+| `pcbway_upload/<board>/` | Corrected BOM, CPL and Gerber zip per board, ready to upload |
+| `build_bom.py` | Regenerates everything above from the upstream production files |
+
+Upstream files under `4_Schematics and Boards Layout/` are not modified.

@@ -1,0 +1,16 @@
+[main] BOM placed refdes=768  CPL entries=712  in BOM not in CPL=60 ['J19', 'J21', 'JP1', 'JP13', 'X1', 'X10', 'X11', 'X12', 'X13', 'X14', 'X15', 'X16', 'X17', 'X18', 'X19', 'X20', 'X21', 'X22', 'X24', 'X3']
+[main] 0.1uF CL03A104KP3NNNH: QTY: upstream says 75, refdes list has 73 unique; using 73
+[main] 0.1uF CL03A104KP3NNNH: QTY: upstream says 6, refdes list has 7 unique; using 7
+[main] 0.1uF CL03A104KP3NNNH: Duplicate refdes in upstream line (C352)
+[main] MINI-USB-32005-201 10118192-0002LF: BLOCKER: 10118192-0002LF is a MICRO-USB part; footprint is MINI-USB 32005-201. Ask PCBWay to propose a mini-USB-B that fits the 32005-201 pads; approve only after footprint check
+[synth] BOM placed refdes=184  CPL entries=174  in BOM not in CPL=10 ['J3', 'J4', 'JP1', 'JP2', 'X10', 'X11', 'X12', 'X13', 'X14', 'X15']
+[synth] ECOC-2522-100.000-3HC ECOC-2522-100.000-3HC: Power Mgmt V6.xlsx lists -3FC variant; confirm intended stability grade before ordering
+[power] BOM placed refdes=313  CPL entries=276  in BOM not in CPL=37 ['SV1', 'X1', 'X10', 'X11', 'X12', 'X13', 'X14', 'X15', 'X16', 'X17', 'X18', 'X19', 'X2', 'X20', 'X21', 'X22', 'X23', 'X24', 'X25', 'X26']
+[power] 23.4k RK73H2ATTD2372F: Value says 23.4k, MPN is 23.7k. <1.3% Vout shift on TPS562208; accept MPN
+[power] 32.2k CRCW080532K4FKEAHP: Value says 32.2k, MPN is 32.4k (3.26 V vs 3.24 V rail); accept MPN
+[antenna] BOM placed refdes=16  CPL entries=16  in BOM not in CPL=0 []
+[antenna] 142-0731-211 142-0731-211: QTY: upstream says 11, refdes list has 16 unique; using 16
+[antenna] 142-0731-211 142-0731-211: Upstream qty 11 but 16 feed connectors (J1-J17); order 16
+[pa] BOM placed refdes=25  CPL entries=22  in BOM not in CPL=3 ['22V', 'X2', 'X3']
+[pa] 0R 5113: Upstream MPN 5113 is a Keystone test point, not a 0402 0R resistor
+[pa] 5mR WSL2816R1000FEH: BLOCKER: upstream MPN is 100 mOhm, schematic value and firmware (main.cpp Idq calc) assume 5 mOhm. 20x error in Idq reading. Decide 5 mOhm (firmware as-is) vs keep 100 mOhm (better ADC resolution, change firmware)
