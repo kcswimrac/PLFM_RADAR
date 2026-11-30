@@ -3,6 +3,7 @@
 | File | Purpose |
 |---|---|
 | `PROCUREMENT_PLAN.md` | Scope, BOM errata, consigned-parts list, phased buys with gates, fab specs, risks |
+| `BRINGUP_PROCEDURE.md` | G1-G3 bench procedure for this build with expected rail, clock and LO values |
 | `REWORK_U30_LO_LDO.md` | Power board rework for 12 V input (U30 fed from +5V5_PA) |
 | `INTERCONNECT.md` | Traced cable list: synth→main LO/clock cables, array cabling order, switch-state check, USB rate |
 | `DISTRIBUTOR_CART_AGENT_PROMPT.md` | Prompt for a browser-driving Claude session to fill the DigiKey/Mouser/Mini-Circuits P1 carts (no checkout) |
