@@ -67,7 +67,8 @@ Assembly:
 PCB (advanced/Rogers/custom path; same handling as item 2):
 - Size 261.5 × 300.4 mm, **10 layers**, hybrid (Stack_Hybrid.png, "MAIN BOARD" column): RO4350B 0.11 / RO4450F 0.2 / FR-4 0.2 / High-Tg FR-4 0.2 / FR-4 0.2 / High-Tg FR-4 0.15 / FR-4 0.2 / RO4450F 0.2 / RO4350B 0.11, 1 oz all layers, about 1.9 mm finished
 - **Impedance control: yes**, same targets, attach the PDF. Coupons plus report.
-- Min hole **0.15 mm** through-hole (1,604 holes). **If PCBWay says this aspect ratio isn't possible or proposes larger holes, record their exact wording and do not accept.** This is an engineering decision.
+- Min hole **0.15 mm** through-hole (1,604 holes), about 1.92 mm finished, so about 12.8:1 aspect ratio. **If PCBWay says this isn't possible or proposes larger holes, record their exact wording and do not accept.** This is an engineering decision.
+- **Request a second, alternate quote** for the same board with **thinner inner FR-4**: keep both outer RO4350B 0.11 mm and both RO4450F 0.2 mm layers exactly as specified. Reduce only the five inner FR-4/High-Tg FR-4 layers so the finished thickness is **1.55 mm ±10%** (0.15 mm holes then about 10.3:1). Inner layers carry only planes and slow control signals, so there's no impedance requirement on them. Record both prices and lead times. Put only the original in the cart, and list the alternate in the report.
 - BGA present (XC7A50T, 1.0 mm pitch). Request via-in-pad handling only if PCBWay asks, and record it.
 - Maskless RF areas per Gerber mask layers. Surface finish ENIG. Quantity **5**.
 

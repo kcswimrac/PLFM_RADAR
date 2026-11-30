@@ -95,7 +95,17 @@ Taken from the Gerbers, `4_4_Board Stack-up/Stack_Hybrid.png` and `PCBWay_Impeda
 | Antenna | 245.8 × 155.8 | 4 | RO4350B **0.508** / RO4450F 1.2 / RO4350B 0.11; 1 oz | about 1.96 | 0.6 mm | Patch side maskless (confirm in Gerbers) |
 | PA (10E) | 35.3 × 60.3 | 4 | RO4350B 0.11 / RO4450F 1.2 / RO4350B 0.11 | about 1.56 | 0.15 mm | Not ordered in phase 1 |
 
-**Expect a CAM query on the 0.15 mm through-holes in a 1.9 mm board.** That's an aspect ratio of about 12.7:1, beyond what most standard processes allow. Don't let PCBWay enlarge vias without checking the BGA fan-out and RF via fences. Escalate that one to engineering.
+**0.15 mm through-holes in a 1.92 mm board (about 12.8:1).** Analysis of the .brd:
+- **What they are:** 1,604 vias, each with a 0.35 mm pad. 1,240 are GND stitching or RF fences, 47 are in the FPGA BGA fan-out, and the rest are scattered signals.
+- **Enlarging to 0.20/0.40 mm:** a clearance check of every via against other-net traces, vias and SMD pads (calibrated: it flags 14 at the current size) finds **about 84 new conflicts below 0.1 mm**, 23 of them in the FPGA fan-out. That's possible, but it's an Eagle job with spot fixes, and Gerbers would have to be regenerated.
+- **Thinning instead:** inner layers L12/L14 carry only slow control (SPI, CS, QSPI flash, stepper), and L2/L5/L13 are planes. Both RF surfaces sit on 0.11 mm RO4350B over the adjacent plane. **Thinning the inner FR-4 to about 1.55 mm total changes no controlled impedance** and brings the aspect ratio to about 10.3:1.
+
+Order of preference:
+1. As designed, if PCBWay accepts 12.8:1.
+2. Thinned inner FR-4 (alternate quote requested in the browser prompt).
+3. Via enlargement in Eagle.
+
+Watch flatness on a 26 × 30 cm hybrid at 1.55 mm.
 
 Surface finish: **ENIG** (flat for 0201s, LGA and BGA; acceptable RF loss at 10 GHz for these line lengths). Immersion silver has lower loss but tarnishes during a slow bring-up.
 
