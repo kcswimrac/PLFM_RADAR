@@ -2,12 +2,21 @@
 [main] 0.1uF CL03A104KP3NNNH: QTY: upstream says 75, refdes list has 73 unique; using 73
 [main] 0.1uF CL03A104KP3NNNH: QTY: upstream says 6, refdes list has 7 unique; using 7
 [main] 0.1uF CL03A104KP3NNNH: Duplicate refdes in upstream line (C352)
+[main] 0.1uF CL03A104KP3NNNH: E5: duplicate C352 replaced by C353 (0.1 uF, +5V0_0 AD8352 decoupling; on the .brd, missing from upstream BOM)
+[main] 103pF MLASU063SCG101JFNA01: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
+[main] 106pF GRM0335C1H111GA01D: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
+[main] 107.3nH MLG0603PR11JTD25: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
+[main] 159nH LQP03TNR16H02D: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
+[main] 32.8pF GJM0335C1E330JB01D: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
+[main] 4.7uF CM03X5R475M06AH055: E9: .brd value says 47 uF on 0201 pads (C17/C55/C176 +3V3_FPGA, C285 +1V8_FPGA). 47 uF does not exist in 0201; 4.7 uF is correct. Note X5R 6.3 V 0201 retains roughly 1-2 uF at 3.3 V bias
+[main] 50nH CE0603M-51NH: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
+[main] 5R RC0201FR-075R1L: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
 [main] MINI-USB-32005-201 10118192-0002LF: E1: upstream 10118192-0002LF is MICRO-USB; footprint is MINI-USB-B 32005-201 (5 pads 0.8 mm pitch, 4 SMD shell tabs at y=+/-4.45 mm, 2 NPTH posts 0.9 mm at 4.4 mm spacing). Candidate not yet checked against its drawing: PCBWay DFA or operator must confirm fit before placement
 [synth] BOM placed refdes=184  CPL entries=174  in BOM not in CPL=10 ['J3', 'J4', 'JP1', 'JP2', 'X10', 'X11', 'X12', 'X13', 'X14', 'X15']
-[synth] ECOC-2522-100.000-3HC ECOC-2522-100.000-3HC: Power Mgmt V6.xlsx lists -3FC variant; confirm intended stability grade before ordering
+[synth] ECOC-2522-100.000-3HC ECOC-2522-100.000-3HC: E7 RESOLVED: keep -3HC (+/-30 ppb, -40..+75 C). Power sheet's -3FC is +/-5 ppb but only 0..+50 C; reference error is common to both LOs, ADC and DAC, so wide temperature range matters more
 [power] BOM placed refdes=313  CPL entries=276  in BOM not in CPL=37 ['SV1', 'X1', 'X10', 'X11', 'X12', 'X13', 'X14', 'X15', 'X16', 'X17', 'X18', 'X19', 'X2', 'X20', 'X21', 'X22', 'X23', 'X24', 'X25', 'X26']
-[power] 23.4k RK73H2ATTD2372F: Value says 23.4k, MPN is 23.7k. <1.3% Vout shift on TPS562208; accept MPN
-[power] 32.2k CRCW080532K4FKEAHP: Value says 32.2k, MPN is 32.4k (3.26 V vs 3.24 V rail); accept MPN
+[power] 23.4k RK73H2ATTD2372F: E6: value 23.4k, MPN 23.7k. R49 sets U30 ADM7151 (+5V0_LO, ADF4382 V5): 5.01 V -> 5.06 V, inside 4.75-5.25 V. Accept MPN
+[power] 32.2k CRCW080532K4FKEAHP: E6: value 32.2k, MPN 32.4k. Six TPS562208 3.3 V rails: 3.241 V -> 3.256 V. Accept MPN
 [antenna] BOM placed refdes=16  CPL entries=16  in BOM not in CPL=0 []
 [antenna] 142-0731-211 142-0731-211: QTY: upstream says 11, refdes list has 16 unique; using 16
 [antenna] 142-0731-211 142-0731-211: Upstream qty 11 but 16 feed connectors (J1-J17); order 16

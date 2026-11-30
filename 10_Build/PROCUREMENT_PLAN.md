@@ -23,9 +23,11 @@ The upstream BOM files are untouched. `build_bom.py` applies the fixes and lists
 | E2 | PA (10E) | Shunt R10 has value "5mR" but MPN `WSL2816R1000FEH` is **100 mΩ**. | **Resolved: use 5 mΩ** (`WSL2816R0050FEA`, confirm the PN). At the firmware's 1.68 A Idq target, 100 mΩ × 50 (INA241A3) = 8.4 V, so the amplifier saturates and calibration can't work. 5 mΩ gives 0.42 V at target and 0.71 V at the 2.85 A max. The firmware formula already assumes 5 mΩ. |
 | E3 | PA (10E) | 0R 0402 MPN `5113` is a Keystone test point. | Replaced with `RC0402JR-070RL`. |
 | E4 | Antenna | SMA qty is 11, but the refdes list has 16 feed connectors. | Order 16. |
-| E5 | Main | The 0.1 µF 0201 lines have qty/refdes mismatches and a duplicate C352. | Corrected BOM uses refdes counts (73 + 7). |
-| E6 | Power | Two value/MPN mismatches: 23.4k vs 23.7k, and 32.2k vs 32.4k. | Accept the MPN. Under 1.3% shift on the TPS562208 output. |
-| E7 | Synth | 100 MHz OCXO is `-3HC` in the BOM and `-3FC` in the Power Mgmt sheet. | Confirm the stability grade with the AD9523 phase-noise budget before ordering. |
+| E5 | Main | The 0.1 µF 0201 lines have qty/refdes mismatches, and C352 is listed twice. Cross-checking against the .brd shows the second entry should be **C353** (+5V0_0, AD8352 decoupling), which the upstream BOM is missing. | **Fixed**: C353 added. Corrected main BOM has 769 placements, matching the .brd. |
+| E6 | Power | Two value/MPN mismatches: 23.4k vs 23.7k, and 32.2k vs 32.4k. | **Accepted.** All 21 TPS562208 dividers were computed from the .brd. The six 3.3 V rails go from 3.241 to 3.256 V. R49 sets the U30 ADM7151 +5V0_LO rail: 5.01 V to 5.06 V, inside the ADF4382's 4.75–5.25 V. (This assumes a 1.5 V ADM7151 reference, inferred from three rails giving exactly 3.3/1.8/5.0 V; not checked against the datasheet.) |
+| E7 | Synth | 100 MHz OCXO is `-3HC` in the BOM and `-3FC` in the Power Mgmt sheet. | **Keep -3HC** (±30 ppb, −40 to +75 °C). -3FC is ±5 ppb but only 0 to +50 °C. The reference is common to both LOs, the ADC and the DAC, so its absolute error is common-mode. Operating temperature range matters more in a rotating outdoor enclosure. |
+| E9 | Main | The .brd labels C17/C55/C176 (+3V3_FPGA) and C285 (+1V8_FPGA) as 47 µF on **0201** pads. The BOM says 4.7 µF. | **4.7 µF is correct** (47 µF doesn't exist in 0201). X5R 6.3 V 0201 keeps only about 1–2 µF at 3.3 V bias. Watch FPGA rail ripple at G3; add bulk at the X16/X10 header if needed. |
+| E10 | Main | PCBWay replaced simulated values with the nearest standard parts: 103→100 pF, 106→110 pF, 107.3→110 nH, 32.8→33 pF, 159→160 nH, 50→51 nH, 5→5.1 Ω. | **Accepted after simulation.** DAC reconstruction LPF (5th-order Butterworth, 50 Ω diff): −3 dB moves from 60.0 to 58.0 MHz, so the 10–30 MHz chirp is unaffected. IF BPF (three resonators all tuned to 142–143 MHz): in-band (130–150 MHz) loss changes by ≤ 0.6 dB, and image rejection (90–110 MHz) holds at 18–24 dB. |
 | E8 | Docs | The Power Mgmt V6 sheet still lists FT601 on the main board. The BOM and the 50T build use FT2232H. | Documentation only. See risk R3. |
 
 ### Firmware and hardware findings from the E2 investigation (not BOM lines)
@@ -109,12 +111,13 @@ Surface finish: **ENIG** (flat for 0201s, LGA and BGA; acceptable RF loss at 10 
 
 | ID | Risk | Mitigation |
 |---|---|---|
-| R1 | **Regulatory and RF safety.** EIRP is kW-class. In the US, the 3 cm amateur band ends at 10.5 GHz, so a chirp centered at 10.5 GHz crosses the band edge. | Conducted tests only until there's a written plan: licensed operator, LO retuned so the full chirp sits inside 10.0–10.5 GHz, keep-out distance, hardware TX interlock. |
+| R1 | **Regulatory and RF safety.** EIRP is kW-class. Firmware sets TX LO = 10.500 GHz and RX LO = 10.380 GHz, with a 10–30 MHz DAC chirp and an LTC5552 double-balanced mixer (both sidebands go out). The **wanted upper sideband is 10.51–10.53 GHz**, the one the 142 MHz IF filter passes. That's entirely **outside** the 10.0–10.5 GHz US amateur band. The lower sideband (10.47–10.49 GHz) and LO leakage are also radiated. | Conducted tests only until there's a written plan. The plan should cover: a licensed operator; both LOs moved down together (for example TX 10.40 / RX 10.28 GHz, which keeps the 120 MHz offset so the IF chain is unchanged); keep-out distance; hardware TX interlock. |
 | R2 | Upstream RF chain unproven on hardware (their own bring-up page). | Phased gates, spares, and readback-first bring-up |
 | R3 | FT2232H (USB 2.0, ≤ about 40 MB/s) on the production board vs FT601 on dev. Doppler + CFAR streaming may not fit. | Measure the required data rate on P0 (FT601) and compare before relying on the full stream mode on the main board |
 | R4 | Long-lead parts: XC7A50T (40-week factory LT), AD9484 (0 stock at several distributors), ADF4382A (10 weeks), QPA2962 (140 weeks at Avnet) | Order P1 immediately. Don't wait for PCB quotes. |
 | R5 | Consigned-part handling at PCBWay (MSL, LGA moisture) | Ship in sealed MBB with HIC; ask PCBWay to bake per MSL; request X-ray of BGA and LGA joints |
 | R6 | Missing items not in any BOM: twinax cable assemblies, RF interconnect cables, enclosure, sensors | Covered in P3 and P4 budgets |
+| R7 | **Board input voltage (VIN) isn't documented**, and U30 (ADM7151, +5V0_LO for both ADF4382) is fed straight from VIN. At about 540 mA LO load (power sheet figure), it dissipates (VIN − 5.06 V) × 0.54 A: about 1.0 W at 7 V and 3.8 W at 12 V. A 3 × 3 mm LFCSP can't shed 3.8 W. The bucks accept 4.5–17 V, and the highest buck output is 5.5 V. | See the open decision on the VIN setpoint. Measure U30 case temperature at G1/G2. |
 
 ## Pricing basis
 
