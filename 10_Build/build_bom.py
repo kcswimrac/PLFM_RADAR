@@ -82,9 +82,10 @@ def apply_errata(board, row):
         notes.append("E11: AD9708AR is obsolete (DigiKey, 2026-12-01). AD9708ARZ is the RoHS (Z) version, "
                      "same die and SOIC-28 footprint")
     if board == "main" and mpn == "AT93C46A-10SQ-2.7":
-        fixed = "AT93C46A-10SI-2.7"
-        notes.append("E12: -10SQ variant has no distributor listing; -10SI-2.7 is the same 1 Kbit Microwire "
-                     "EEPROM in SOIC-8 (FT2232H config). Confirm ORG-pin strapping gives x16 at G3.2")
+        fixed = "93LC46B-I/SN"
+        notes.append("E12: AT93C46A-10SQ/-10SI are obsolete (DigiKey 2026-12-01). 93LC46B-I/SN is a fixed-x16 "
+                     "1 Kbit Microwire EEPROM, SOIC-8, pins 6/7 NC. The .brd leaves IC1 pins 6 (ORG) and 7 unconnected, "
+                     "so an ORG-selectable part (93AA46C, 93LC46C) must NOT be used")
     if board == "pa" and mpn == "5113":
         fixed = "RC0402JR-070RL"
         notes.append("Upstream MPN 5113 is a Keystone test point, not a 0402 0R resistor")
@@ -106,7 +107,10 @@ def apply_errata(board, row):
     if board == "antenna" and mpn == "142-0731-211":
         notes.append("Upstream qty 11 but 16 feed connectors (J1-J17); order 16")
     if board == "synth" and mpn == "ECOC-2522-100.000-3HC":
-        notes.append("E7 RESOLVED: keep -3HC (+/-30 ppb, -40..+75 C). Power sheet's -3FC is +/-5 ppb but only 0..+50 C; "
+        fixed = "ECOC-2522-100.000-3FC"
+        notes.append("E7 REVISED 2026-12-01: -3HC not stocked anywhere (21 wk, MOQ up to 30). Use -3FC "
+                     "(+/-5 ppb, 0..+50 C; the upstream power sheet's choice), in stock at DigiKey/Mouser. "
+                     "Revisit -3HC before any outdoor (<0 C) deployment. Previous note: keep -3HC (+/-30 ppb, -40..+75 C). Power sheet's -3FC is +/-5 ppb but only 0..+50 C; "
                      "reference error is common to both LOs, ADC and DAC, so wide temperature range matters more")
     return fixed, notes
 

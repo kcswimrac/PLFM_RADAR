@@ -47,3 +47,36 @@ Source: browser-agent cart session (screenshots `digikey_cart_*.jpg`, `mouser_ca
 - Estimated P1 merchandise is now about **$8.8k** (was $6.4k), before about 10% tax and tariff.
 - Drivers: the ADTR1107 price (+$1.1k), the SMA price (+$0.65k), and the OCXO if the MOQ can't be avoided.
 - ADAR1000 is still at the $191 planning price; the real number comes from the RFQ.
+
+---
+
+# Cart run 2 (2026-12-01)
+
+## Carts now
+
+| Cart | Lines | Merchandise | Total with ship/tariff/tax | State |
+|---|---|---|---|---|
+| DigiKey | 10 | $6,715.29 | $7,706.38 | Updated. AD9708ARZ ×2 and EP4RKU+ ×2 ($74.68, in stock) added; XC7A50T removed. AD9523 backorder date now 2027-01-27. |
+| Mini-Circuits | 1 | $64.80 | shipping not estimated | MTX2-143+ ×20 |
+| Mouser | 1 | $799.90 | $814.69 | **Not updated: needs the operator signed in.** Pending: M3SWA2-34DR+ → 20; add XC7A50T-2FTG256I ×1 backorder; add CVHD-950-50.000 ×3 (139 in stock, $25.04, 549-CVHD950-50). |
+
+## New findings
+
+| Item | Finding | Decision |
+|---|---|---|
+| **ADAR1000ACCZN** | No stock at DigiKey, Mouser, Arrow or Avnet. analog.com: ACCZN tray ships in **46 business weeks**; ACCZN-R7 reel has a **Sample** button and ships in **17 business weeks**. Richardson: quote required. | **This is now the critical path** (≥ 17 weeks). See options below. |
+| ADTR1107ACCZ | Arrow 0 stock, $179.78 @10, MOQ 3. analog.com 10 business weeks, $147.15 list @500. | Keep the DigiKey backorder (11 due 2026-12-29, 7 due 2027-02-22). That's ahead of any ADAR1000 date. |
+| **XC7A50T-2FTG256C fallback** | **Not viable:** DigiKey MOQ 90; Mouser 27 due 2027-08-25. | Dropped. The only in-stock FTG256 part anywhere is **XC7A100T-2FTG256I at Mouser: 5 at $241.97**. |
+| AT93C46A-10SI-2.7 | Obsolete; DigiKey refused the backorder. | **93LC46B-I/SN** (fixed x16, pins 6/7 NC). The .brd leaves IC1 pin 6 (ORG) and pin 7 unconnected, so the ORG-selectable 93AA46C that DigiKey suggested is **not** acceptable. Errata E12 revised. |
+| ECOC-2522-100.000 | -3HC/-3GC: 21 wk, MOQ 15–30. **-3FC: 30 in stock at DigiKey ($126.86, XC2265-ND)**, 1 at Mouser ($122.96). | **Switch to -3FC** (±5 ppb, 0–50 °C; the upstream power sheet's choice). Fine for bench and indoor use. Errata E7 revised; revisit -3HC before outdoor use. |
+| EP4RKU+ | DigiKey $74.68 (+647% vs my $10 guess), in stock | Accepted; it's one placement. |
+| AD9708ARZ | $16.82 (+40% vs AD9708AR estimate) | Accepted. |
+
+## ADAR1000 schedule
+
+With the beamformer at 17–46 weeks, the FPGA's Mouser date (2027-01-11) and the ADTR1107 dates (Dec/Feb) are no longer critical. A main board can't be fully assembled before the ADAR1000 arrives. Ways to recover the schedule:
+
+1. **ADI sample request for ADAR1000ACCZN-R7** (17 weeks). R7 is the same part on reel, so it has the same footprint and suits consignment as cut parts. Sample quantity limits aren't known. Ask for 5.
+2. **RFQ to ADI and Richardson** for ACCZN or ACCZN-R7 ×5, asking for lead time and any allocation from existing stock.
+3. **Two-pass main board assembly:** PCBWay assembles everything except the 4 ADAR1000s (and optionally the ADTR1107s) now. That lets G1, G2 and most of G3 (FPGA, ADC, DAC, USB, clocks) run on the real board while waiting. The beamformers go on later as a rework or second consigned pass (LGA-88, needs stencil and reflow or hot air). Costs a second setup, but lets bring-up start months sooner.
+4. Not recommended without more data: harvesting chips from ADAR1000 evaluation boards. It's an authentic source but expensive per chip and needs LGA rework. Price and stock not checked.

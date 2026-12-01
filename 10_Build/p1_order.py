@@ -20,22 +20,22 @@ ORD = OUT / "order"
 # MPN: (manufacturer, description, spares, preferred source, alt source, est unit USD, price basis, flags)
 CAT = {
     "ADTR1107ACCZ":        ("Analog Devices", "6-18 GHz front end (LNA/PA/TR switch)", 2, "DigiKey", "Richardson RFPD", 206.05, "DigiKey cart 2026-12-01", "BACKORDER: 11 due 2026-12-29, 7 due 2027-02-22"),
-    "ADAR1000ACCZN":       ("Analog Devices", "8-16 GHz 4-ch beamformer", 1, "RFQ: Richardson RFPD / ADI direct / Arrow / Avnet", "-", 191.0, "no listing at DigiKey or Mouser 2026-12-01; Richardson 0 stock, quote required", "BLOCKER: no source yet"),
+    "ADAR1000ACCZN":       ("Analog Devices", "8-16 GHz 4-ch beamformer", 1, "ADI direct RFQ (46 wk) / -R7 sample (17 wk) / Richardson RFQ", "-", 191.0, "no distributor stock 2026-12-01 (DigiKey, Mouser, Arrow, Avnet: none)", "CRITICAL PATH: 17-46 wk"),
     "ADF4382ABCCZ":        ("Analog Devices", "Microwave synthesizer w/ VCO (LO)", 1, "DigiKey", "Richardson RFPD", 329.30, "DigiKey cart 2026-12-01 (364 stock)", "A suffix confirmed"),
     "AD9484BCPZ-500":      ("Analog Devices", "8-bit 500 MSPS ADC", 1, "DigiKey", "ADI direct", 110.95, "DigiKey cart 2026-12-01 (65 stock)", ""),
-    "XC7A50T-2FTG256I":    ("AMD", "Artix-7 50T FPGA, FTG256", 0, "Mouser", "fallback XC7A50T-2FTG256C; DigiKey due 2027-07-23", 124.72, "DigiKey cart 2026-12-01", "BACKORDER at Mouser, due 2027-01-11; fallback -2FTG256C"),
-    "AD9523BCPZ":          ("Analog Devices", "14-output clock generator, VCO 3.6-4.0 GHz", 2, "DigiKey", "ADI direct", 29.15, "DigiKey cart 2026-12-01", "BACKORDER due 2027-01-25; DigiKey shows Active; not the -1"),
+    "XC7A50T-2FTG256I":    ("AMD", "Artix-7 50T FPGA, FTG256", 0, "Mouser", "insurance: XC7A100T-2FTG256I in stock at Mouser $241.97 (5)", 124.72, "Mouser 2026-12-01 (146 due 2027-01-11)", "BACKORDER; -2FTG256C fallback NOT available (Aug 2027 / MOQ 90)"),
+    "AD9523BCPZ":          ("Analog Devices", "14-output clock generator, VCO 3.6-4.0 GHz", 2, "DigiKey", "ADI direct", 29.15, "DigiKey cart 2026-12-01", "BACKORDER due 2027-01-27; DigiKey shows Active; not the -1"),
     "LTC5552IUDB#TRMPBF":  ("Analog Devices", "3-20 GHz double-balanced mixer", 1, "DigiKey", "Mouser", 67.00, "DigiKey cart 2026-12-01 (1,648 stock)", ""),
     "AD8352ACPZ-R7":       ("Analog Devices", "Differential ADC driver", 1, "DigiKey", "Mouser", 13.11, "DigiKey cart 2026-12-01", "1 now, 2 due 2026-12-02"),
-    "AD9708ARZ":           ("Analog Devices", "8-bit 125 MSPS TxDAC (SOIC-28), RoHS version of obsolete AD9708AR", 1, "DigiKey", "Mouser", 16.82, "DigiKey 2026-12-01 (45 stock)", "replaces obsolete AD9708AR (E11)"),
+    "AD9708ARZ":           ("Analog Devices", "8-bit 125 MSPS TxDAC (SOIC-28), RoHS version of obsolete AD9708AR", 1, "DigiKey", "Mouser", 16.82, "DigiKey cart 2026-12-01", "replaces obsolete AD9708AR (E11); in cart"),
     "M3SWA2-34DR+":        ("Mini-Circuits", "SPDT RF switch DC-30 GHz (Mouser)", 3, "Mouser", "Mini-Circuits direct / DigiKey", 37.89, "Mouser cart 2026-12-01 (2,601 stock); 20 pcs cheaper than 19", "qty 20 = price break"),
-    "EP4RKU+":             ("Mini-Circuits", "Power splitter/combiner", 1, "Mouser or DigiKey (check)", "Mini-Circuits direct MOQ 20 @ $54.95", 54.95, "Mini-Circuits 2026-12-01", "avoid MOQ 20 ($1,099); find small-qty distributor stock"),
+    "EP4RKU+":             ("Mini-Circuits", "Power splitter/combiner", 1, "DigiKey", "Mouser (4,501 due 2026-12-07)", 74.68, "DigiKey cart 2026-12-01 (4,272 stock)", "in DigiKey cart"),
     "MTX2-143+":           ("Mini-Circuits", "RF transformer/balun (LO outputs)", 16, "Mini-Circuits direct", "DigiKey", 3.24, "Mini-Circuits 2026-12-01 (8,370 stock)", "MOQ 20 ($64.80 total)"),
     "142-0731-211":        ("Cinch Connectivity (Johnson)", "SMA jack, vertical PCB (SMD centre pin, 4 TH ground legs), 50 ohm", 6, "DigiKey", "Mouser", 16.39, "DigiKey cart 2026-12-01 (201 stock)", "matches .brd footprint 1420731211"),
     "CJT-T-P-HH-ST-TH1":   ("Samtec", "Twinax jack 100 ohm, TH", 1, "DigiKey", "Samtec direct", 27.68, "DigiKey cart 2026-12-01", "mates with Samtec C28S cable (P3)"),
-    "CVHD-950-50.000":     ("Crystek", "50 MHz VCXO, 3.3 V CMOS", 1, "Mouser (check) else DigiKey backorder", "DigiKey 744-1770-ND, 0 stock, date past due", 24.48, "DigiKey 2026-12-01", "OPEN: no firm stock"),
-    "ECOC-2522-100.000-3HC": ("ECS Inc", "100 MHz OCXO, 3.3 V CMOS, +/-30 ppb, -40..+75 C", 0, "ECS sample / Mouser / -3GC or -3FC variant (check)", "DigiKey: MOQ 30 @ $127.31, 21 wk", 127.31, "DigiKey 2026-12-01", "OPEN: avoid MOQ 30 ($3,819)"),
-    "AT93C46A-10SI-2.7":   ("Microchip (Atmel)", "1 Kbit Microwire EEPROM, SOIC-8 (FT2232H config)", 1, "DigiKey", "Mouser", 1.0, "price not captured", "replaces unlisted -10SQ variant (E12)"),
+    "CVHD-950-50.000":     ("Crystek", "50 MHz VCXO, 3.3 V CMOS", 1, "Mouser", "DigiKey backorder (past due)", 25.04, "Mouser 2026-12-01 (139 stock, 549-CVHD950-50)", "add when Mouser signed in"),
+    "ECOC-2522-100.000-3FC": ("ECS Inc", "100 MHz OCXO, 3.3 V CMOS, +/-5 ppb, 0..+50 C", 0, "DigiKey (30 stock, XC2265-ND)", "Mouser $122.96 (1 stock, 30 due 2026-12-07)", 126.86, "DigiKey 2026-12-01", "replaces -3HC (21 wk); bench/indoor temp range"),
+    "93LC46B-I/SN":        ("Microchip", "1 Kbit Microwire EEPROM, fixed x16, SOIC-8 (FT2232H config)", 1, "DigiKey", "Mouser", 0.40, "estimate; AT93C46A obsolete", "replaces AT93C46A (E12); NOT 93AA46C/93LC46C (ORG pin floats on this board)"),
 }
 
 def main():
