@@ -90,3 +90,20 @@ With the beamformer at 17–46 weeks, the FPGA's Mouser date (2027-01-11) and th
   - Firmware for pass-1 bring-up: build with `-DAERIS_BEAMFORMER_FITTED=0`.
   - The ADTR1107 backorder is still placed now, so the 16 parts are on hand when the ADAR1000s land.
 - **FPGA:** XC7A50T-2FTG256I backorder at Mouser only (due 2027-01-11). No XC7A100T insurance. Revisit if Mouser's date moves past about March 2027.
+
+## Mouser cart complete (2026-12-01)
+
+| MPN | Qty | Mouser P/N | Unit | Ext. | State |
+|---|---|---|---|---|---|
+| M3SWA2-34DR+ | 20 | 139-M3SWA2-34DR+ | $37.89 | $757.80 | 20 ship now |
+| XC7A50T-2FTG256I | 1 | 217-XC7A50T-2FTG256I | $124.72 | $124.72 | Backorder. On-order: 146 due 2027-01-11, then 101 on 2027-08-18, 115 on 2027-09-20; 52 wk factory. **Mouser confirms our date only after the order**, so if earlier backorders take the January lot, ours could fall to August. Check the confirmation email; if it isn't January, raise the XC7A100T question again. |
+| CVHD-950-50.000 | 3 | 549-CVHD950-50 | $25.04 | $75.12 | 3 ship now (exact part) |
+
+Mouser: merchandise $957.64 + $16.59 UPS Ground = $974.23 before tax.
+
+## Remaining cart adds (run 3, DigiKey only)
+
+- **93LC46B-I/SN × 2** replaces AT93C46A-10SI-2.7. That part is obsolete, which is the open item from run 2. Fixed x16; **not** 93AA46C or 93LC46C.
+- **ECOC-2522-100.000-3FC × 1**, DigiKey P/N XC2265-ND (30 in stock, $126.86).
+
+Prompt: `CART_RUN3_PROMPT.md`.
