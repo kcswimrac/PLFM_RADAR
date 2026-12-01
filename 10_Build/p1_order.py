@@ -23,7 +23,7 @@ CAT = {
     "ADAR1000ACCZN":       ("Analog Devices", "8-16 GHz 4-ch beamformer", 1, "RFQ: Richardson RFPD / ADI direct / Arrow / Avnet", "-", 191.0, "no listing at DigiKey or Mouser 2026-12-01; Richardson 0 stock, quote required", "BLOCKER: no source yet"),
     "ADF4382ABCCZ":        ("Analog Devices", "Microwave synthesizer w/ VCO (LO)", 1, "DigiKey", "Richardson RFPD", 329.30, "DigiKey cart 2026-12-01 (364 stock)", "A suffix confirmed"),
     "AD9484BCPZ-500":      ("Analog Devices", "8-bit 500 MSPS ADC", 1, "DigiKey", "ADI direct", 110.95, "DigiKey cart 2026-12-01 (65 stock)", ""),
-    "XC7A50T-2FTG256I":    ("AMD", "Artix-7 50T FPGA, FTG256", 0, "DigiKey", "Mouser ($124.72, 146 due 2027-01-11)", 100.33, "DigiKey cart 2026-12-01", "BLOCKER: DigiKey backorder due 2027-07-23 (52 wk); see FPGA options in order/P1_STATUS.md"),
+    "XC7A50T-2FTG256I":    ("AMD", "Artix-7 50T FPGA, FTG256", 0, "Mouser", "fallback XC7A50T-2FTG256C; DigiKey due 2027-07-23", 124.72, "DigiKey cart 2026-12-01", "BACKORDER at Mouser, due 2027-01-11; fallback -2FTG256C"),
     "AD9523BCPZ":          ("Analog Devices", "14-output clock generator, VCO 3.6-4.0 GHz", 2, "DigiKey", "ADI direct", 29.15, "DigiKey cart 2026-12-01", "BACKORDER due 2027-01-25; DigiKey shows Active; not the -1"),
     "LTC5552IUDB#TRMPBF":  ("Analog Devices", "3-20 GHz double-balanced mixer", 1, "DigiKey", "Mouser", 67.00, "DigiKey cart 2026-12-01 (1,648 stock)", ""),
     "AD8352ACPZ-R7":       ("Analog Devices", "Differential ADC driver", 1, "DigiKey", "Mouser", 13.11, "DigiKey cart 2026-12-01", "1 now, 2 due 2026-12-02"),

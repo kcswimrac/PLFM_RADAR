@@ -17,6 +17,11 @@ Source: browser-agent cart session (screenshots `digikey_cart_*.jpg`, `mouser_ca
 | **ADTR1107ACCZ** × 18 | DigiKey backorder: 11 due 2026-12-29, 7 due 2027-02-22. $206.05 (+42%). | 16 are needed. The first 11 can't populate a full board. | Accept the backorder, or ask DigiKey for a single shipment. Check Richardson stock in the same RFQ as the ADAR1000. |
 | **AD9523BCPZ** × 3 | Backorder due 2027-01-25. DigiKey shows Active (no NRND). | Synth board waits until late Jan. | Accept. |
 
+## Decisions (2026-12-01)
+
+- **FPGA:** backorder XC7A50T-2FTG256I × 1 at **Mouser** (due 2027-01-11). If that date slips, the fallback is **XC7A50T-2FTG256C** (commercial grade, same die, package and bitstream target family, no design change) for the bench prototype. Remove the line from the DigiKey cart.
+- **ADAR1000:** run-2 lookups first (Arrow, Avnet, analog.com). No RFQ is sent until those results are in.
+
 ## Resolved by the run
 
 | Line | Decision | Why |

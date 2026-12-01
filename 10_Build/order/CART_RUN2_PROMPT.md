@@ -8,7 +8,8 @@ Continue the AERIS-10N P1 carts. All rules from the previous run apply: **never 
 
 **1. Changes to make in existing carts**
 - **DigiKey:** add **AD9708ARZ × 2** and **AT93C46A-10SI-2.7 × 2**. Both are approved replacements.
-- **Mouser:** change M3SWA2-34DR+ from 19 to **20**.
+- **DigiKey:** **remove** XC7A50T-2FTG256I (its backorder is July 2027).
+- **Mouser:** change M3SWA2-34DR+ from 19 to **20**, and add **XC7A50T-2FTG256I × 1** as a backorder. Run 1 showed 146 on order, expected 2027-01-11. Record the date the cart shows.
 - **Mini-Circuits:** add **MTX2-143+ × 20**. Don't add EP4RKU+.
 
 **2. Look up, record, and add only where stated**
