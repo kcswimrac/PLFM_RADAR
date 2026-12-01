@@ -77,6 +77,14 @@ def apply_errata(board, row):
         fixed = "WSL2816R0050FEA (5 mOhm; confirm PN at distributor)"
         notes.append("E2 RESOLVED: use 5 mOhm. Upstream MPN is 100 mOhm; at the 1.68 A Idq target that is "
                      "8.4 V at the INA241A3 (G=50) output, i.e. saturated. 5 mOhm gives 0.42 V at target, 0.71 V at 2.85 A max")
+    if board == "main" and mpn == "AD9708AR":
+        fixed = "AD9708ARZ"
+        notes.append("E11: AD9708AR is obsolete (DigiKey, 2026-12-01). AD9708ARZ is the RoHS (Z) version, "
+                     "same die and SOIC-28 footprint")
+    if board == "main" and mpn == "AT93C46A-10SQ-2.7":
+        fixed = "AT93C46A-10SI-2.7"
+        notes.append("E12: -10SQ variant has no distributor listing; -10SI-2.7 is the same 1 Kbit Microwire "
+                     "EEPROM in SOIC-8 (FT2232H config). Confirm ORG-pin strapping gives x16 at G3.2")
     if board == "pa" and mpn == "5113":
         fixed = "RC0402JR-070RL"
         notes.append("Upstream MPN 5113 is a Keystone test point, not a 0402 0R resistor")

@@ -11,6 +11,8 @@
 [main] 4.7uF CM03X5R475M06AH055: E9: .brd value says 47 uF on 0201 pads (C17/C55/C176 +3V3_FPGA, C285 +1V8_FPGA). 47 uF does not exist in 0201; 4.7 uF is correct. Note X5R 6.3 V 0201 retains roughly 1-2 uF at 3.3 V bias
 [main] 50nH CE0603M-51NH: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
 [main] 5R RC0201FR-075R1L: E10: nearest-standard value for a simulated filter/termination value; checked by simulation, DAC LPF -3 dB 60.0 -> 58.0 MHz (chirp 10-30 MHz unaffected), IF BPF in-band loss change <=0.6 dB. Accept
+[main] AD9708AR AD9708AR: E11: AD9708AR is obsolete (DigiKey, 2026-12-01). AD9708ARZ is the RoHS (Z) version, same die and SOIC-28 footprint
+[main] AT93C46A-10SQ-2.7 AT93C46A-10SQ-2.7: E12: -10SQ variant has no distributor listing; -10SI-2.7 is the same 1 Kbit Microwire EEPROM in SOIC-8 (FT2232H config). Confirm ORG-pin strapping gives x16 at G3.2
 [main] MINI-USB-32005-201 10118192-0002LF: E1: upstream 10118192-0002LF is MICRO-USB; footprint is MINI-USB-B 32005-201 (5 pads 0.8 mm pitch, 4 SMD shell tabs at y=+/-4.45 mm, 2 NPTH posts 0.9 mm at 4.4 mm spacing). Candidate not yet checked against its drawing: PCBWay DFA or operator must confirm fit before placement
 [synth] BOM placed refdes=184  CPL entries=174  in BOM not in CPL=10 ['J3', 'J4', 'JP1', 'JP2', 'X10', 'X11', 'X12', 'X13', 'X14', 'X15']
 [synth] ECOC-2522-100.000-3HC ECOC-2522-100.000-3HC: E7 RESOLVED: keep -3HC (+/-30 ppb, -40..+75 C). Power sheet's -3FC is +/-5 ppb but only 0..+50 C; reference error is common to both LOs, ADC and DAC, so wide temperature range matters more
