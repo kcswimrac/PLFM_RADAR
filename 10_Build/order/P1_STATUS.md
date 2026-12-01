@@ -80,3 +80,13 @@ With the beamformer at 17–46 weeks, the FPGA's Mouser date (2027-01-11) and th
 2. **RFQ to ADI and Richardson** for ACCZN or ACCZN-R7 ×5, asking for lead time and any allocation from existing stock.
 3. **Two-pass main board assembly:** PCBWay assembles everything except the 4 ADAR1000s (and optionally the ADTR1107s) now. That lets G1, G2 and most of G3 (FPGA, ADC, DAC, USB, clocks) run on the real board while waiting. The beamformers go on later as a rework or second consigned pass (LGA-88, needs stencil and reflow or hot air). Costs a second setup, but lets bring-up start months sooner.
 4. Not recommended without more data: harvesting chips from ADAR1000 evaluation boards. It's an authentic source but expensive per chip and needs LGA rework. Price and stock not checked.
+
+## Decisions after run 2
+
+- **ADAR1000:** ADI sample request (ACCZN-R7 ×5) **and** RFQs to ADI and Richardson, in parallel. Drafts are in `RFQ_ADAR1000.md`, for the operator to send. The first to ship wins.
+- **Two-pass main board assembly.**
+  - Pass 1 (now): everything except 4 × ADAR1000 + 16 × ADTR1107. `pcbway_upload/main/BOM_main_corrected.xlsx` marks them "DNP in pass 1"; 749 placements.
+  - Pass 2: those 20 parts (`BOM_main_pass2_RF_frontend.xlsx`), as a second consigned pass or rework once the ADAR1000s arrive.
+  - Firmware for pass-1 bring-up: build with `-DAERIS_BEAMFORMER_FITTED=0`.
+  - The ADTR1107 backorder is still placed now, so the 16 parts are on hand when the ADAR1000s land.
+- **FPGA:** XC7A50T-2FTG256I backorder at Mouser only (due 2027-01-11). No XC7A100T insurance. Revisit if Mouser's date moves past about March 2027.

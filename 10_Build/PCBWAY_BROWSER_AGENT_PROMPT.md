@@ -73,7 +73,9 @@ PCB (advanced/Rogers/custom path; same handling as item 2):
 - Maskless RF areas per Gerber mask layers. Surface finish ENIG. Quantity **5**.
 
 Assembly:
-- Quantity **1**, turnkey with **consigned parts**: ADTR1107ACCZ ×16, ADAR1000ACCZN ×4, AD9484BCPZ-500, AD9708AR, XC7A50T-2FTG256I, LTC5552 ×2, AD8352 ×2, M3SWA2-34DR+ ×17, EP4RKU+, 142-0731-211 ×37, CJT-T-P-HH-ST-TH1 ×2, AT93C46A.
+- Quantity **1**, turnkey with **consigned parts**. **This is assembly pass 1 of 2:** the BOM marks ADAR1000ACCZN ×4 and ADTR1107ACCZ ×16 as "DNP in pass 1". Those must **not** be placed, and their pads must stay clean and unsoldered (they go on in a later pass, `BOM_main_pass2_RF_frontend.xlsx`). Add this sentence in remarks.
+- Consigned in pass 1: AD9484BCPZ-500, AD9708ARZ, XC7A50T-2FTG256I, LTC5552 ×2, AD8352 ×2, M3SWA2-34DR+ ×17, EP4RKU+, 142-0731-211 ×37, CJT-T-P-HH-ST-TH1 ×2, 93LC46B-I/SN.
+- Also ask PCBWay, and record the answer: **what does a second consigned pass on this same assembled board cost and require** (20 LGA parts, mini-stencil or dispensing, reflow or hot air, X-ray)? Don't create that order.
 - **USB connectors X2, X53:** add in remarks: "X2/X53: footprint is mini-USB-B, Cypress 32005-201 land pattern (5 pads 0.8 mm pitch, 4 shell tabs, 2 x 0.9 mm NPTH posts at 4.4 mm). BOM candidate is Hirose UX60SC-MB-5ST. Please confirm it fits this land pattern against its drawing, or propose an equivalent with drawing. Do NOT use 10118192-0002LF (micro-USB)." Don't approve a substitute yourself. Record PCBWay's answer for the operator.
 - Remarks also: "Bake consigned parts per MSL. X-ray BGA U42 and all ADTR1107/ADAR1000 LGA joints. Do not substitute any part without written approval."
 - Request DNP handling as in the BOM (lines marked DNP are not placed).

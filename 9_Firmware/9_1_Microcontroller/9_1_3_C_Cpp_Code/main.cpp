@@ -198,6 +198,15 @@ uint64_t IF_freq = 120000000ULL;//120MHz
  * in pa_bias.h or -DAERIS_PA_BOARDS_FITTED=1 on the build line. */
 #define PowerAmplifier AERIS_PA_BOARDS_FITTED
 
+/* Two-pass main board assembly (10_Build/order/P1_STATUS.md): pass 1 is built
+ * without the 4 ADAR1000 and 16 ADTR1107.  Build with
+ * -DAERIS_BEAMFORMER_FITTED=0 for pass-1 bring-up so the beamformer power-up
+ * sequence (which calls Error_Handler on readback failure), the ADAR1000
+ * status print and the ADAR1000 health check are skipped. */
+#ifndef AERIS_BEAMFORMER_FITTED
+#define AERIS_BEAMFORMER_FITTED 1
+#endif
+
 //Stepper Motor
 float Stepper_steps = 200.0f;//step per revolution
 
@@ -584,7 +593,7 @@ void printSystemStatus() {
     char status_msg[100];
 
     // Print device status
-    for(int i = 0; i < 4; i++) {
+    for(int i = 0; i < (AERIS_BEAMFORMER_FITTED ? 4 : 0); i++) {
         if(adarManager.verifyDeviceCommunication(i)) {
             float temp = adarManager.readTemperature(i);
             snprintf(status_msg, sizeof(status_msg),
@@ -687,8 +696,8 @@ SystemError_t checkSystemHealth(void) {
         }
     }
 
-    // 3. Check ADAR1000 Communication and Temperature
-    for (int i = 0; i < 4; i++) {
+    // 3. Check ADAR1000 Communication and Temperature (skipped when not fitted)
+    for (int i = 0; i < (AERIS_BEAMFORMER_FITTED ? 4 : 0); i++) {
         if (!adarManager.verifyDeviceCommunication(i)) {
             current_error = ERROR_ADAR1000_COMM;
             DIAG_ERR("BF", "Health check: ADAR1000 #%d comm FAILED", i);
@@ -1772,9 +1781,13 @@ int main(void)
       uint8_t startup_msg[] = "Starting Phased Array RADAR System...\r\n";
       HAL_UART_Transmit(&huart3, startup_msg, sizeof(startup_msg)-1, 1000);
 
+#if AERIS_BEAMFORMER_FITTED
       DIAG("BF", "Calling systemPowerUpSequence()");
       // Power up sequence
       systemPowerUpSequence();
+#else
+      DIAG_WARN("BF", "AERIS_BEAMFORMER_FITTED=0: ADAR1000/ADTR1107 not fitted -- skipping beamformer power-up");
+#endif
 
       DIAG("BF", "Calling initializeBeamMatrices()");
       // Initialize beam matrices

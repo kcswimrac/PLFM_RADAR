@@ -131,6 +131,10 @@ def read_bom(board):
                         mpn_upstream=mpn, dnp=dnp, remarks=remarks))
     return out
 
+# Two-pass main board assembly (order/P1_STATUS.md): pass 1 leaves the RF
+# front end unplaced; pass 2 places it when the ADAR1000s arrive.
+PASS2_MAIN = {"ADAR1000ACCZN", "ADTR1107ACCZ"}
+
 def classify(mpn):
     base = mpn.split(" ")[0]
     if base in CONSIGN:
@@ -153,6 +157,11 @@ def main():
         ws.append(["Item #", "Designator", "Qty", "Manufacturer Part Number", "Value/Description",
                    "Package", "Type", "Supply", "Notes"])
         item = 0
+        p2 = None
+        if board == "main":
+            wb2 = openpyxl.Workbook(); p2 = wb2.active; p2.title = "BOM_pass2"
+            p2.append(["Item #", "Designator", "Qty", "Manufacturer Part Number", "Value/Description",
+                       "Package", "Type", "Supply", "Notes"])
         for b in bom:
             fixed, notes = apply_errata(board, b)
             qty = len(dict.fromkeys(b["refdes_list"]))
@@ -175,12 +184,19 @@ def main():
             if not b["dnp"]:
                 item += 1
                 tht = any(k in b["package"].upper() for k in ["1420731211", "22-23", "AK300", "CJTT", "2X0", "MA10"])
-                ws.append([item, ",".join(dict.fromkeys(b["refdes_list"])), qty, fixed, b["value"] or b["device"],
-                           b["package"], "THT" if tht else "SMD",
-                           "Customer supplied (consigned)" if supply.startswith("CONSIGN") else "PCBWay source",
-                           " | ".join(notes)])
+                row = [item, ",".join(dict.fromkeys(b["refdes_list"])), qty, fixed, b["value"] or b["device"],
+                       b["package"], "THT" if tht else "SMD",
+                       "Customer supplied (consigned)" if supply.startswith("CONSIGN") else "PCBWay source",
+                       " | ".join(notes)]
+                if p2 is not None and base in PASS2_MAIN:
+                    p2.append(row[:])
+                    row[7] = "DNP in pass 1 (placed in pass 2)"
+                    row[8] = ("PASS 2: do not place now; pads must stay clean and unsoldered. " + row[8]).strip()
+                ws.append(row)
         bd = UP / board; bd.mkdir(exist_ok=True)
         wb.save(bd / f"BOM_{board}_corrected.xlsx")
+        if p2 is not None:
+            wb2.save(bd / "BOM_main_pass2_RF_frontend.xlsx")
         shutil.copy(PROD / gdir / "CPL.xlsx", bd / f"CPL_{board}.xlsx")
         with zipfile.ZipFile(bd / f"Gerber_{board}.zip", "w", zipfile.ZIP_DEFLATED) as z:
             for f in sorted((PROD / gdir).iterdir()):

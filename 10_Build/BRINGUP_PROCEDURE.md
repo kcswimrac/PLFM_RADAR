@@ -4,7 +4,7 @@ Build this targets: branch `ccr-2c8dd5e6-d39kgy`, 12 V input with the U30 rework
 The FPGA-level detail of G3 is in upstream `docs/bring-up.html` and `docs/board-day-worksheet.html`. This document covers the system level and the build-specific checks those pages don't have.
 
 **Firmware and FPGA builds to use:**
-- STM32: `AERIS_PA_BOARDS_FITTED=0` (default). `AERIS_LO_PLAN=0` (upstream frequencies) for conducted work, `1` before anything radiates.
+- STM32: `AERIS_PA_BOARDS_FITTED=0` (default). For a **pass-1 main board** (no ADAR1000/ADTR1107 fitted), also `-DAERIS_BEAMFORMER_FITTED=0`. Steps G3.5–G3.7 then wait for pass 2. `AERIS_LO_PLAN=0` (upstream frequencies) for conducted work, `1` before anything radiates.
 - FPGA: `scripts/50t/build_50t.tcl`, `radar_system_top_50t` with `RF_SWITCH_MODE=1` (default).
 - Diagnostics: USART3, **115200 8N1**. Every step logs a `[SUBSYS]` line; keep the full log with each session.
 
